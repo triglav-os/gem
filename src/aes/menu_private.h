@@ -12,6 +12,9 @@
 
 #include "aes_internal.h"
 
+/* Shared pixel height for application and desktop menu separators. */
+enum { AES_MENU_SEPARATOR_HEIGHT = 7 };
+
 /* Object holding the popup boxes (ROOT when popups hang directly). */
 WORD aes_menu_popup_container(OBJECT *tree);
 /* First popup box under the container, or NIL. */

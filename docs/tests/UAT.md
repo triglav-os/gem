@@ -113,7 +113,10 @@ The filter checkpoints show both `.txt` and `.md` matches, exclude `.dat`, and
 preserve the save filename while changing to `*.md`. Directory mode has no
 Filter row. A generated folder list checks that overflow arrows scroll down
 and back up inside the file pane. `test_gemd_host` also checks wildcard lists,
-whitespace/empty segments, case-insensitive matching and preserved save names.
+whitespace/empty segments, case-insensitive matching, `*.*` with extensionless
+names and preserved save names. Real filesystem fixtures verify that directory
+symlinks survive filters in Open/Save and appear as folders in directory/location
+mode, while file links still obey filters and broken links are not folders.
 
 The catalog describes representative acceptance paths, not exhaustive coverage
 of every combination or every historical GEM behavior. Integration tests cover

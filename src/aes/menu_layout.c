@@ -23,7 +23,6 @@ void aes_menu_prepare_tree(OBJECT *tree)
     WORD boxh = aes_menu_chrome_height();
     WORD menu_bar_height;
     WORD menu_item_height;
-    WORD menu_separator_height;
     WORD bar;
     WORD title_parent;
     WORD popup_parent;
@@ -178,7 +177,6 @@ void aes_menu_prepare_tree(OBJECT *tree)
     (void)graf_handle(NULL, NULL, &boxw, &boxh);
     menu_bar_height = boxh;
     menu_item_height = aes_chrome_height();
-    menu_separator_height = (WORD)aes_max_word((WORD)8, (WORD)(boxh - 4));
     if (bar != NIL && tree[bar].ob_height > 0 && tree[bar].ob_height <= 4) {
         looks_char_sized = 1;
     }
@@ -315,7 +313,7 @@ void aes_menu_prepare_tree(OBJECT *tree)
                 LONG child_spec = aes_resolve_spec(&tree[child]);
                 const char *text = (const char *)(intptr_t)child_spec;
                 WORD row_height = aes_menu_is_separator_text(text)
-                                      ? menu_separator_height
+                                      ? AES_MENU_SEPARATOR_HEIGHT
                                       : menu_item_height;
 
                 tree[child].ob_x = 1;

@@ -208,12 +208,20 @@ static void selector_patterns(void)
     static const struct {
         const char *filter, *name;
         int matches;
-    } filters[] = {
-        {"*.txt;*.md", "Readme.TXT", 1}, {"*.txt;*.md", "Notes.MD", 1},
-        {"*.txt;*.md", "image.png", 0},  {" ; *.txt ;; *.md; ", "notes.md", 1},
-        {"*.txt;", "image.png", 0},      {"", "image.png", 1},
-        {" ; ; ", "image.png", 1},       {"readme.txt;notes.md", "notes.md", 1},
-        {"?.txt;*.md", "ab.txt", 0},     {"*.txt;*", "image.png", 1}};
+    } filters[] = {{"*.txt;*.md", "Readme.TXT", 1},
+                   {"*.txt;*.md", "Notes.MD", 1},
+                   {"*.txt;*.md", "image.png", 0},
+                   {" ; *.txt ;; *.md; ", "notes.md", 1},
+                   {"*.txt;", "image.png", 0},
+                   {"", "image.png", 1},
+                   {" ; ; ", "image.png", 1},
+                   {"readme.txt;notes.md", "notes.md", 1},
+                   {"?.txt;*.md", "ab.txt", 0},
+                   {"*.txt;*", "image.png", 1},
+                   {"*.*", "README", 1},
+                   {"*.txt; *.* ", "Makefile", 1},
+                   {"*.txt", "README", 0},
+                   {"*.*", "notes.txt", 1}};
     for (size_t i = 0; i < sizeof(filters) / sizeof(filters[0]); ++i) {
         assert(aes_fsel_match_filter(filters[i].filter, filters[i].name) ==
                filters[i].matches);
@@ -252,6 +260,7 @@ static void selector_hidden_entries(void)
     char directory[] = "/tmp/gem-fsel-test.XXXXXXXX";
     char visible[128];
     char hidden[128];
+    char downloads[128], videos[128], linked_file[128], broken[128];
     aes_fsel_state_t state;
     FILE *file;
 
@@ -262,6 +271,14 @@ static void selector_hidden_entries(void)
     assert(file != NULL && fclose(file) == 0);
     file = fopen(hidden, "wb");
     assert(file != NULL && fclose(file) == 0);
+    snprintf(downloads, sizeof(downloads), "%s/Downloads", directory);
+    snprintf(videos, sizeof(videos), "%s/Videos", directory);
+    snprintf(linked_file, sizeof(linked_file), "%s/linked.pdf", directory);
+    snprintf(broken, sizeof(broken), "%s/broken", directory);
+    assert(mkdir(downloads, 0700) == 0);
+    assert(symlink("Downloads", videos) == 0);
+    assert(symlink("visible.pdf", linked_file) == 0);
+    assert(symlink("missing-target", broken) == 0);
 
     memset(&state, 0, sizeof(state));
     strcpy(state.directory, directory);
@@ -282,17 +299,32 @@ static void selector_hidden_entries(void)
         strcpy(state.pattern, "*.txt;*.md");
         aes_fsel_reload_entries(&state);
         assert(!selector_has_entry(&state, "visible.pdf"));
+        assert(!selector_has_entry(&state, "linked.pdf"));
+        assert(selector_has_entry(&state, "Downloads"));
+        assert(selector_has_entry(&state, "Videos"));
         assert(selector_has_entry(&state, ".."));
         assert(strcmp(state.selection, "new-name.txt") == 0);
         strcpy(state.pattern, "*.txt;*.pdf");
         aes_fsel_reload_entries(&state);
         assert(selector_has_entry(&state, "visible.pdf"));
+        assert(selector_has_entry(&state, "linked.pdf"));
     }
-    state.mode = AES_FSEL_DIRECTORY;
-    aes_fsel_reload_entries(&state);
-    assert(!selector_has_entry(&state, "visible.pdf"));
-    assert(selector_has_entry(&state, ".."));
+    for (WORD mode = AES_FSEL_DIRECTORY; mode <= AES_FSEL_LOCATION; ++mode) {
+        state.mode = mode;
+        aes_fsel_reload_entries(&state);
+        assert(!selector_has_entry(&state, "visible.pdf"));
+        assert(!selector_has_entry(&state, "linked.pdf"));
+        assert(!selector_has_entry(&state, "broken"));
+        assert(selector_has_entry(&state, ".."));
+        assert(selector_has_entry(&state, "Downloads"));
+        assert(selector_has_entry(&state, "Videos"));
+        for (WORD i = 0; i < state.entry_count; ++i) {
+            assert(state.entries[i].is_directory);
+        }
+    }
 
+    assert(unlink(videos) == 0 && unlink(linked_file) == 0 &&
+           unlink(broken) == 0 && rmdir(downloads) == 0);
     assert(unlink(hidden) == 0 && unlink(visible) == 0 &&
            rmdir(directory) == 0);
 }

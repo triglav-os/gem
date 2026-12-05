@@ -1545,8 +1545,9 @@ WORD scrp_clear(void);
  * Notes:
  *      Historically AES updates both the directory and selection text.
  *      Hosted Open/Save filters accept semicolon-separated, case-insensitive
- *      wildcards, e.g. "*.txt;*.md". The editable filter is returned in pipath;
- *      directories remain visible regardless of the filter.
+ *      wildcards, e.g. "*.txt;*.md". Empty filters, "*" and "*.*" show all
+ *      files, including extensionless names. The editable filter is returned
+ *      in pipath; directories and links to directories remain visible.
  *
  * Sample call:
  *      char path[128] = "A:\\*.*";

@@ -28,8 +28,7 @@ static const UWORD menu_bits[16] = {
 enum {
     SYSTEM_GLYPH = 16,
     SYSTEM_PAD_LEFT = 6,
-    SYSTEM_PAD_RIGHT = 1,
-    SYSTEM_SEPARATOR_HEIGHT = 7
+    SYSTEM_PAD_RIGHT = 1
 };
 
 int (*aes_system_shutdown_hook)(void);
@@ -200,7 +199,7 @@ static void system_popup_rect(GRECT *rect)
     }
     aes_set_rect(rect, 0, aes_menu_bar_height(), (WORD)(width + 8),
                  (WORD)((registrations + 1) * aes_menu_chrome_height() +
-                        (registrations != 0 ? SYSTEM_SEPARATOR_HEIGHT : 0) +
+                        (registrations != 0 ? AES_MENU_SEPARATOR_HEIGHT : 0) +
                         2));
 }
 
@@ -225,10 +224,10 @@ static WORD system_item_at(const GRECT *popup, WORD x, WORD y)
         cursor = (WORD)(cursor + item_height);
     }
     if (system_registration_count() != 0) {
-        if (y < cursor + SYSTEM_SEPARATOR_HEIGHT) {
+        if (y < cursor + AES_MENU_SEPARATOR_HEIGHT) {
             return AES_SYSTEM_MENU_NONE;
         }
-        cursor = (WORD)(cursor + SYSTEM_SEPARATOR_HEIGHT);
+        cursor = (WORD)(cursor + AES_MENU_SEPARATOR_HEIGHT);
     }
     return (y >= cursor && y < cursor + item_height) ? AES_SYSTEM_MENU_SHUTDOWN
                                                      : AES_SYSTEM_MENU_NONE;
@@ -272,13 +271,13 @@ static void system_draw_popup(const GRECT *popup, WORD highlight)
     }
     if (system_registration_count() != 0) {
         WORD line[4] = {(WORD)(popup->g_x + 4),
-                        (WORD)(top + SYSTEM_SEPARATOR_HEIGHT / 2),
+                        (WORD)(top + AES_MENU_SEPARATOR_HEIGHT / 2),
                         (WORD)(popup->g_x + popup->g_w - 5),
-                        (WORD)(top + SYSTEM_SEPARATOR_HEIGHT / 2)};
+                        (WORD)(top + AES_MENU_SEPARATOR_HEIGHT / 2)};
 
         vsl_color(aes_state.vdi_handle, aes_dark_color());
         v_pline(aes_state.vdi_handle, 2, line);
-        top = (WORD)(top + SYSTEM_SEPARATOR_HEIGHT);
+        top = (WORD)(top + AES_MENU_SEPARATOR_HEIGHT);
     }
     {
         WORD text_y = (WORD)(top + vdi_font_ascent());

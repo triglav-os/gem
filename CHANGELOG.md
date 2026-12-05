@@ -6,6 +6,13 @@ Unreleased.
 
 ## Unreleased
 
+- Application popup menu separators now use the same seven-pixel height as
+  the desktop system menu, including their layout and hit-test regions.
+
+- File selectors keep symlinked folders visible and navigable with any file
+  filter and in folder/location selection. The classic `*.*` all-files filter
+  now includes Linux filenames without an extension.
+
 - Native colour overlays no longer draw over open menus. gemd now treats the
   menu bar, an open drop-down and the system popup as occluding every
   overlay, and updates overlays as soon as a menu opens or closes.

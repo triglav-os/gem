@@ -224,7 +224,10 @@ int aes_fsel_match_filter(const char *filter, const char *name)
             if (length < sizeof(pattern)) {
                 memcpy(pattern, filter, length);
                 pattern[length] = '\0';
-                if (aes_fsel_match_pattern(pattern, name)) {
+                /* Classic GEM callers use *.* to request every file,
+                 * including Linux names without an extension. */
+                if (strcmp(pattern, "*.*") == 0 ||
+                    aes_fsel_match_pattern(pattern, name)) {
                     return 1;
                 }
             }
@@ -332,6 +335,20 @@ void aes_fsel_reload_entries(aes_fsel_state_t *state)
             if (state->show_hidden == 0 &&
                 (dent.info.is_hidden != 0 || dent.name[0] == '.')) {
                 continue;
+            }
+            /* Enumeration deliberately uses lstat for file operations.
+             * Browsing must classify links by their target so linked
+             * folders remain navigable under every file filter. */
+            if (dent.info.is_symlink != 0) {
+                char path[AES_PATH_LEN];
+                gem_os_file_info_t target;
+
+                if (aes_fsel_join_path(state->directory, dent.name, path,
+                                       sizeof(path)) != 0 &&
+                    gem_os_stat_path(path, &target) != 0) {
+                    dent.info.is_directory = target.is_directory;
+                    dent.info.size_bytes = target.size_bytes;
+                }
             }
             if (state->mode == AES_FSEL_DIRECTORY &&
                 dent.info.is_directory == 0) {

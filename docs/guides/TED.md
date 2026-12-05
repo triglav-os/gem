@@ -18,7 +18,9 @@ The File menu and toolbar provide New, Open, Save and Save As. Ctrl+N, Ctrl+O,
 Ctrl+S, Ctrl+Shift+S and Ctrl+Q provide the corresponding shortcuts. The standard
 file chooser selects paths. Its Filter field accepts patterns such as
 `*.txt;*.md`, updates the list as you type, and keeps folders visible. Use `*`
-or clear the filter to show all files. Normal save replaces the file atomically.
+or clear the filter to show all files; the default `*.*` also includes names
+without an extension. Symlinks to folders remain visible and can be opened
+with any filter. Normal save replaces the file atomically.
 A failed save retains the in-memory edits. Closing, opening or creating a document with
 unsaved changes offers Save, Discard and Cancel, defaulting to Cancel.
 

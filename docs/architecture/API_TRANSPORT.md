@@ -153,7 +153,11 @@ Open and Save include a Filter field initialized from the caller's path pattern.
 It filters files as you type using case-insensitive `*` and `?` wildcards;
 semicolon-separated patterns (for example `*.txt;*.md`) match either type.
 Spaces around patterns and empty segments are ignored; a blank filter shows
-all files. Folders remain visible, and filtering never changes a typed save
+all files, as does the classic GEM `*.*` pattern (including extensionless
+Linux filenames). Folders, including symbolic links to existing directories,
+remain visible. The chooser resolves link metadata locally; the OS enumeration
+API retains its no-follow behavior for file operations. Hidden-name policy
+applies to the link's own name. Filtering never changes a typed save
 filename. Enter leaves the filter field without accepting the dialog. Directory
 and location selectors omit this field. Selector windows have no frame
 scrollbars; file-pane up/down buttons appear only when entries overflow, and
