@@ -76,9 +76,12 @@ if(GEM_PLATFORM STREQUAL "rasta" OR BUILD_TESTING)
     include(tools/scripts/rasta.cmake)
 endif()
 
+add_subdirectory(lib/gemtext)
+add_subdirectory(lib/keyboard)
 add_subdirectory(lib/platform/rasta)
 add_subdirectory(lib/platform/linux)
 add_subdirectory(lib/gemconf)
+add_subdirectory(lib/regional)
 add_subdirectory(lib/gemctl)
 add_subdirectory(lib/musashi)
 add_subdirectory(lib/fat12)
@@ -101,7 +104,8 @@ endif()
 
 include(tools/scripts/install.cmake)
 
-set(gem_sdk_libraries gem aes vdi gemconf gemctl fat12 msa platform_linux)
+set(gem_sdk_libraries gem aes vdi gemconf gemctl gemtext gemregional fat12 msa
+    platform_linux)
 if(GEM_PLATFORM STREQUAL "rasta")
     list(APPEND gem_sdk_libraries rasta)
 endif()

@@ -54,6 +54,10 @@ WORD appl_init(void)
     if (aes_state.initialized == 0) {
         aes_reset_state();
         aes_state.initialized = 1;
+        aes_text_install();
+        /* gemd applies regional.cfg itself; direct mode loads it here. */
+        if (!aes_external_input)
+            aes_regional_reload(0);
     }
 
     for (i = 0; i < AES_MAX_APPS; ++i) {

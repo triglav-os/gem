@@ -134,6 +134,19 @@ def check(session, cover_binary, next_page):
         'Cover application hid the Gemscape title used by the activation UAT'
     assert window_at(session, 200, 125) != browser, \
         'Cover application did not obscure the Gemscape client area'
+    # A second launch hands off: it tops the running Gemscape and exits.
+    second = session.start('gemscape_second', [session.args.binary])
+    session.wait(lambda: second.poll() is not None,
+                 'second Gemscape launch to hand off', 10)
+    assert second.returncode == 0, 'Second Gemscape launch did not hand off'
+    session.wait(lambda: window_at(session, 200, 125) == browser,
+                 'second launch to top the running Gemscape')
+    assert session.demo.poll() is None, 'Running Gemscape exited on handoff'
+    session.start('gemscape_recover', [cover_binary])
+    session.pause(1)
+    covered = session.frame('gemscape_covered_again')
+    assert window_at(session, 200, 125) != browser, \
+        'Second cover application did not obscure Gemscape'
     session.click(title_x, title_y)
     session.wait(lambda: window_at(session, 200, 125) == browser,
                  'Gemscape to become top after its title was clicked')
@@ -155,7 +168,8 @@ def check(session, cover_binary, next_page):
         log = (session.path / 'demo.log').read_text(errors='replace')
         assert 'ERROR:dbus/' not in log, 'Routine Chromium diagnostics reached the terminal'
     print('PASS Gemscape click, complete punctuation input, page keyboard '
-          'focus, y/Enter URL navigation, Back, title repaint and sliders')
+          'focus, y/Enter URL navigation, single-instance handoff, Back, '
+          'title repaint and sliders')
 
 
 def main():

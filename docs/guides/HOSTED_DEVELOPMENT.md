@@ -43,9 +43,14 @@ make tests BUILD_DIR="$PWD/build/debug" BUILD_TYPE=Debug
 resources together under the root build directory. `CMAKE_FLAGS` passes extra
 CMake configuration options through the wrapper. Keep overridden build and
 output paths inside the checkout, which is mounted at the same path in Docker.
+The first build downloads GNU Unifont 17.0.03 into `build/deps/downloads` and
+checks its SHA-256. For an offline build, use
+`make CMAKE_FLAGS=-DGEM_UNIFONT=OFF`. GEM then draws `?` for characters
+missing from the Atari ST fonts ([regional settings](REGIONAL.md)).
 
 Bundled applications live in `src/apps/`: Desktop, Terminal, Ted, Clock, Calculator,
-Gemscape, Gemread and Stout build into `bin/apps/`. Independent examples live in `samples/src/`
+Gemscape, Gemread, Stout, Network and Regional build into `bin/apps/`; the `gem-regional`
+command builds into `bin/tools/`. Independent examples live in `samples/src/`
 and build into `bin/samples/`; the display server remains in `bin/core/`.
 Automated demo scenarios remain in `tests/uat/`.
 
@@ -332,3 +337,7 @@ exactly, so a status strip can meet it without extra bottom padding. AES
 draws no inner frame or L-shaped grip for this mode. The native sizing
 hit target remains the corner portion of the outer border; clicks inside
 the work rectangle remain client input. Scrollbar frames are unchanged.
+An application that calls `gem_frame_style(GEM_FRAME_CLASSIC)`
+(`<gem/frame.h>`) gets the original GEM size box in its own right and
+bottom border instead; Stout selects it for Atari programs, which may fill
+their whole work area.

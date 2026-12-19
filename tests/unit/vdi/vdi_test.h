@@ -138,6 +138,8 @@ int test_clipping_and_output_window(void);
 int test_fillarea_and_cellarray(void);
 int test_circle_arc_ellipse_family(void);
 int test_contourfill_and_blits(void);
+/* UTF-8 text, Atari-glyph reuse and the Unifont fallback. */
+int test_utf8_text(void);
 int test_vrt_cpyfm_glyph_bitmap(void);
 int test_write_modes(void);
 int test_extreme_coordinates_and_screen_scroll(void);

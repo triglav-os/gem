@@ -1,5 +1,6 @@
 add_executable(gemd
     main.c
+    regional_watch.c
     session.c
     dispatch_vdi.c
     dispatch_aes.c
@@ -23,7 +24,7 @@ target_include_directories(gemd
         ${PROJECT_SOURCE_DIR}/src/gem
 )
 
-target_link_libraries(gemd PRIVATE aes gemconf)
+target_link_libraries(gemd PRIVATE aes gemconf gemregional gemtext)
 
 set_target_properties(gemd PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${GEM_CORE_DIR}

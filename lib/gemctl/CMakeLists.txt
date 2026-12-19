@@ -6,6 +6,8 @@ add_library(gemctl STATIC
 
 set_target_properties(gemctl PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+target_link_libraries(gemctl PUBLIC gemtext)
+
 target_include_directories(gemctl
     PUBLIC
         ${PROJECT_SOURCE_DIR}/include

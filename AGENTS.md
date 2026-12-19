@@ -26,6 +26,10 @@ update this index when documents move or new essential guidance is added.
   install programs, Programs entries and desktop icons, and the icon search order.
 - [Configuration guide](docs/guides/CONFIGURATION.md): XDG component files,
   syntax, Desktop locations and the libgemconf API.
+- [Regional settings](docs/guides/REGIONAL.md): regional.cfg, built-in
+  keyboard layouts, Unifont fallback and the opt-in UTF-8 text extension.
+- [Network settings](docs/guides/NETWORK.md): the Network program, its
+  NetworkManager (nmcli) requirement, password handling and limits.
 - [Gemscape browser](docs/guides/GEMSCAPE.md): input, settings, profiles,
   cookies/cache, acceptance coverage and embedded-browser limits.
 - [Ted editor](docs/guides/TED.md): text editing, file safety, shortcuts and

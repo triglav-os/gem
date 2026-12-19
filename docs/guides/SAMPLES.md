@@ -40,7 +40,9 @@ make sdk
 ```
 
 The result is `bin/sdk/`, containing `LICENSE`, public headers, GEM libraries (including
-the static `libgemconf` configuration and `libgemctl` control libraries),
+the static `libgemconf` configuration, `libgemctl` control, `libgemtext`
+character-set and `libgemregional` regional-settings libraries; link
+`libgemtext` after `libgemctl`, and `libgemconf` after `libgemregional`),
 runtime resources and
 `bin/resgen`. Sample resources are excluded from the SDK.
 FAT12/MSA headers and libraries are included for the standalone MSA tool.

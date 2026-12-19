@@ -9,7 +9,11 @@
  * Copyright (C) 2026 tomaz stih
  */
 
+#define _POSIX_C_SOURCE 200809L
 #include "terminal.h"
+
+#include <gem/charset.h>
+#include <gem/text.h>
 
 #include <ctype.h>
 #include <stdio.h>
@@ -216,6 +220,35 @@ static int send_special_key(term_state_t *state, WORD scan, WORD modifiers)
     return 1;
 }
 
+/* The shell reads UTF-8: typed characters are sent as UTF-8 bytes. */
+static void send_codepoint(term_state_t *state, uint32_t codepoint)
+{
+    char encoded[GEM_UTF8_MAX];
+    size_t count = gem_utf8_encode(codepoint, encoded);
+
+    if (state->shell_alive != 0 && count != 0u)
+        (void)gem_os_pty_write(&state->pty, encoded, (uint32_t)count);
+}
+
+/* A UTF-8 locale for the shell unless one is already configured. */
+static void term_select_utf8_locale(void)
+{
+    static const char *const names[] = {"LC_ALL", "LC_CTYPE", "LANG"};
+    size_t i;
+
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+        const char *value = getenv(names[i]);
+
+        if (value != NULL && value[0] != '\0') {
+            if (strstr(value, "UTF-8") != NULL || strstr(value, "utf8") != NULL)
+                return;
+            if (i == 0u)
+                break;
+        }
+    }
+    (void)setenv("LC_CTYPE", "C.UTF-8", 1);
+}
+
 static void send_key(term_state_t *state, WORD key, WORD modifiers)
 {
     unsigned char ch;
@@ -258,6 +291,10 @@ static void send_key(term_state_t *state, WORD key, WORD modifiers)
 
     if ((modifiers & K_ALT) != 0) {
         send_bytes(state, "\033");
+    }
+    if (ch >= 128u) {
+        send_codepoint(state, gem_charset_atari_to_unicode(ch));
+        return;
     }
     (void)gem_os_pty_write(&state->pty, &ch, 1u);
 }
@@ -325,7 +362,7 @@ static int init_terminal(term_state_t *state)
 {
     char cwd[GEM_OS_PATH_MAX];
     const char *shell;
-    size_t cell_bytes = (size_t)TERM_MAX_LINES * (TERM_MAX_COLS + 1u);
+    size_t cell_bytes = term_grid_bytes();
     size_t attr_bytes = (size_t)TERM_MAX_LINES * TERM_MAX_COLS;
     WORD extent[8];
 
@@ -380,6 +417,7 @@ static int init_terminal(term_state_t *state)
     }
     /* Interactive bash; platform falls back if the path is unusable. */
     shell = gem_os_getenv_ref("GEM_SHELL");
+    term_select_utf8_locale();
     if (!gem_os_pty_spawn_shell(&state->pty,
                                 shell != NULL ? shell : "/bin/bash", cwd,
                                 TERM_INITIAL_COLS, TERM_INITIAL_ROWS)) {
@@ -430,6 +468,7 @@ int main(void)
         appl_exit();
         return 1;
     }
+    state.utf8_text = gem_text_mode(GEM_TEXT_UTF8) == GEM_TEXT_UTF8;
 
     wind_get(0, WF_WORKXYWH, &desk.g_x, &desk.g_y, &desk.g_w, &desk.g_h);
     work_x = (WORD)(desk.g_x + 36);
@@ -504,6 +543,16 @@ int main(void)
             switch (msg[0]) {
                 case GEM_MSG_CONSOLE_REGISTER:
                     state.console_app_id = msg[1];
+                    break;
+                case GEM_MSG_TEXT:
+                    if (state.console_app_id > 0) {
+                        if ((msg[3] & 0xff) != 0)
+                            send_console_key(&state, msg[3], msg[4]);
+                    } else {
+                        send_codepoint(&state, GEM_TEXT_CODEPOINT(msg));
+                    }
+                    if (process_shell_output(&state, &dirty) != 0)
+                        draw_terminal(&state, &dirty);
                     break;
                 case GEM_MSG_CONSOLE_OUTPUT:
                     process_shell_byte(&state, (unsigned char)(msg[1] & 0xff));

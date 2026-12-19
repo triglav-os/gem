@@ -5,6 +5,8 @@
  * Copyright (C) 2026 tomaz stih
  */
 
+#include "gemctl_private.h"
+
 #include <gem/gemctl.h>
 
 #include <string.h>
@@ -162,11 +164,34 @@ void gemctl_toolbar_zoom_icon(VDI_HANDLE handle, const GRECT *slot, int zoom_in)
                     (WORD)(cy + radius - 2));
 }
 
-static WORD gemctl_character_width(VDI_HANDLE handle, char character)
+/* Copies the character at index into unit and returns its byte end. */
+static size_t gemctl_unit(const gemctl_text_edit_t *control, size_t length,
+                          size_t index, char unit[8])
+{
+    size_t end = gemctl_edit_next(control, length, index);
+
+    if (control->secret) {
+        /* A secret edit shows one '*' for each character. */
+        unit[0] = '*';
+        unit[1] = '\0';
+        return end;
+    }
+    if (end - index > 7u)
+        end = index + 1u;
+    memcpy(unit, control->text + index, end - index);
+    unit[end - index] = '\0';
+    return end;
+}
+
+static WORD gemctl_unit_width(VDI_HANDLE handle,
+                              const gemctl_text_edit_t *control, size_t length,
+                              size_t index)
 {
     WORD extent[8];
-    char text[2] = {character, '\0'};
-    vqt_extent(handle, text, extent);
+    char unit[8];
+
+    (void)gemctl_unit(control, length, index, unit);
+    vqt_extent(handle, unit, extent);
     return (WORD)(extent[2] - extent[0] + 1);
 }
 
@@ -181,15 +206,15 @@ void gemctl_text_edit_click(gemctl_text_edit_t *control, VDI_HANDLE handle,
     if (control->offset > length)
         control->offset = length;
     if (extend && x < rect->g_x + gemctl_text_margin && control->offset > 0)
-        --control->offset;
+        control->offset = gemctl_edit_prev(control, control->offset);
     position = control->offset;
     current = (WORD)(rect->g_x + gemctl_text_margin);
     while (position < length) {
-        WORD width = gemctl_character_width(handle, control->text[position]);
+        WORD width = gemctl_unit_width(handle, control, length, position);
         if (x < current + width / 2)
             break;
         current = (WORD)(current + width);
-        ++position;
+        position = gemctl_edit_next(control, length, position);
     }
     gemctl_text_edit_position(control, position, extend);
 }
@@ -223,14 +248,16 @@ void gemctl_text_edit_draw(gemctl_text_edit_t *control, VDI_HANDLE handle,
         control->offset = length;
     if (control->active) {
         width = 0;
-        for (size_t i = control->offset; i < control->cursor && i < length; ++i)
-            width = (WORD)(width +
-                           gemctl_character_width(handle, control->text[i]));
+        for (size_t i = control->offset; i < control->cursor && i < length;
+             i = gemctl_edit_next(control, length, i))
+            width =
+                (WORD)(width + gemctl_unit_width(handle, control, length, i));
         while (width >= rect->g_w - 2 * gemctl_text_margin &&
                control->offset < control->cursor) {
-            width = (WORD)(width - gemctl_character_width(
-                                       handle, control->text[control->offset]));
-            ++control->offset;
+            width = (WORD)(width - gemctl_unit_width(handle, control, length,
+                                                     control->offset));
+            control->offset =
+                gemctl_edit_next(control, length, control->offset);
         }
     }
     gemctl_fill(handle, rect);
@@ -243,15 +270,16 @@ void gemctl_text_edit_draw(gemctl_text_edit_t *control, VDI_HANDLE handle,
     last =
         control->cursor > control->anchor ? control->cursor : control->anchor;
     x = (WORD)(rect->g_x + gemctl_text_margin);
-    for (size_t i = control->offset;
-         i <= length && x < rect->g_x + rect->g_w - 2; ++i) {
-        char text[2] = {control->text[i], '\0'};
+    for (size_t i = control->offset, next = i;
+         i <= length && x < rect->g_x + rect->g_w - 2; i = next) {
+        char text[8];
         int selected = control->active && i >= first && i < last;
         if (i == control->cursor && control->active && first == last)
             gemctl_line(handle, x, rect->g_y + 2, x, rect->g_y + rect->g_h - 3);
         if (i == length)
             break;
-        width = gemctl_character_width(handle, text[0]);
+        next = gemctl_unit(control, length, i, text);
+        width = gemctl_unit_width(handle, control, length, i);
         if (selected) {
             WORD pxy[4] = {x, (WORD)(rect->g_y + 1), (WORD)(x + width - 1),
                            (WORD)(rect->g_y + rect->g_h - 2)};

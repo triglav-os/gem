@@ -14,7 +14,7 @@
 
 static size_t term_cell_bytes(void)
 {
-    return (size_t)TERM_MAX_LINES * (TERM_MAX_COLS + 1u);
+    return term_grid_bytes();
 }
 
 static size_t term_attr_bytes(void)
@@ -33,8 +33,9 @@ static void term_scroll_history(term_state_t *state)
     size_t line_size = (size_t)TERM_MAX_COLS + 1u;
 
     memmove(state->cells, state->cells + line_size,
-            line_size * (TERM_MAX_LINES - 1));
-    memset(state->cells + line_size * (TERM_MAX_LINES - 1), 0, line_size);
+            line_size * (TERM_MAX_LINES - 1) * sizeof(term_cell_t));
+    memset(state->cells + line_size * (TERM_MAX_LINES - 1), 0,
+           line_size * sizeof(term_cell_t));
     memmove(state->attrs, state->attrs + TERM_MAX_COLS,
             (size_t)TERM_MAX_COLS * (TERM_MAX_LINES - 1));
     memset(state->attrs + (size_t)TERM_MAX_COLS * (TERM_MAX_LINES - 1), 0,
@@ -73,7 +74,7 @@ static WORD term_ensure_row(term_state_t *state, WORD row)
 static void term_clear_columns(term_state_t *state, WORD row, WORD first,
                                WORD last)
 {
-    char *line;
+    term_cell_t *line;
     unsigned char *attrs;
     size_t count;
 
@@ -85,14 +86,14 @@ static void term_clear_columns(term_state_t *state, WORD row, WORD first,
     count = (size_t)(last - first + 1);
     line = line_at(state, row);
     attrs = attr_line_at(state, row);
-    memset(line + first, 0, count);
+    memset(line + first, 0, count * sizeof(term_cell_t));
     memset(attrs + first, 0, count);
 }
 
 static void term_scroll_region(term_state_t *state, WORD top, WORD bottom,
                                WORD count, int down)
 {
-    size_t cell_line = (size_t)TERM_MAX_COLS + 1u;
+    size_t cell_line = ((size_t)TERM_MAX_COLS + 1u) * sizeof(term_cell_t);
     size_t attr_line = TERM_MAX_COLS;
     WORD abs_top;
     WORD abs_bottom;
@@ -181,120 +182,26 @@ static void term_set_cursor(term_state_t *state, WORD row, WORD col)
     state->wrap_pending = 0;
 }
 
-static unsigned char term_map_character(const term_state_t *state,
-                                        unsigned char byte)
+/* DEC special graphics (ESC ( 0) as Unicode. */
+static uint32_t term_map_character(const term_state_t *state, uint32_t ch)
 {
+    static const uint16_t graphics[] = {
+        0x25c6, 0x2592, 0x2409, 0x240c, 0x240d, 0x240a, 0x00b0, 0x00b1,
+        0x2424, 0x240b, 0x2518, 0x2510, 0x250c, 0x2514, 0x253c, 0x23ba,
+        0x23bb, 0x2500, 0x23bc, 0x23bd, 0x251c, 0x2524, 0x2534, 0x252c,
+        0x2502, 0x2264, 0x2265, 0x03c0, 0x2260, 0x00a3, 0x00b7};
     int special = state->active_charset != 0 ? state->g1_special
                                               : state->g0_special;
 
-    if (special == 0) {
-        return byte;
+    if (special == 0 || ch < '`' || ch > '~') {
+        return ch;
     }
-    switch (byte) {
-        case '`':
-        case '~':
-            return '*';
-        case 'a':
-            return '#';
-        case 'f':
-            return 'o';
-        case 'g':
-        case 'j':
-        case 'k':
-        case 'l':
-        case 'm':
-        case 'n':
-        case 't':
-        case 'u':
-        case 'v':
-        case 'w':
-            return '+';
-        case 'q':
-        case 'o':
-        case 'p':
-        case 'r':
-        case 's':
-            return '-';
-        case 'x':
-            return '|';
-        case 'y':
-            return '<';
-        case 'z':
-            return '>';
-        case '{':
-            return 'p';
-        case '|':
-            return '!';
-        case '}':
-            return 'L';
-        default:
-            return byte;
-    }
+    return graphics[ch - '`'];
 }
 
-static unsigned char term_map_unicode(uint32_t codepoint)
+static void term_put_character(term_state_t *state, uint32_t ch)
 {
-    if ((codepoint >= 0x2500u && codepoint <= 0x2501u) ||
-        (codepoint >= 0x2504u && codepoint <= 0x2505u) ||
-        (codepoint >= 0x2508u && codepoint <= 0x2509u)) {
-        return '-';
-    }
-    if ((codepoint >= 0x2502u && codepoint <= 0x2503u) ||
-        (codepoint >= 0x2506u && codepoint <= 0x2507u) ||
-        (codepoint >= 0x250au && codepoint <= 0x250bu)) {
-        return '|';
-    }
-    if (codepoint >= 0x250cu && codepoint <= 0x257fu) {
-        return '+';
-    }
-    if (codepoint >= 0x2580u && codepoint <= 0x259fu) {
-        return '#';
-    }
-    if (codepoint >= 0x2800u && codepoint <= 0x28ffu) {
-        return '*';
-    }
-    switch (codepoint) {
-        case 0x00a0u:
-            return ' ';
-        case 0x2010u:
-        case 0x2011u:
-        case 0x2012u:
-        case 0x2013u:
-        case 0x2014u:
-        case 0x2015u:
-            return '-';
-        case 0x2018u:
-        case 0x2019u:
-            return '\'';
-        case 0x201cu:
-        case 0x201du:
-            return '"';
-        case 0x2022u:
-        case 0x25cfu:
-            return '*';
-        case 0x2026u:
-            return '.';
-        case 0x2190u:
-            return '<';
-        case 0x2191u:
-            return '^';
-        case 0x2192u:
-            return '>';
-        case 0x2193u:
-            return 'v';
-        case 0x26a0u:
-            return '!';
-        case 0x2713u:
-        case 0x2714u:
-            return 'x';
-        default:
-            return '?';
-    }
-}
-
-static void term_put_character(term_state_t *state, unsigned char byte)
-{
-    char *line;
+    term_cell_t *line;
     unsigned char *attrs;
     WORD col;
 
@@ -308,14 +215,17 @@ static void term_put_character(term_state_t *state, unsigned char byte)
     attrs = attr_line_at(state, state->cursor_row);
     if (state->insert_mode != 0 && col < state->screen_cols - 1) {
         memmove(line + col + 1, line + col,
-                (size_t)(state->screen_cols - col - 1));
+                (size_t)(state->screen_cols - col - 1) * sizeof(term_cell_t));
         memmove(attrs + col + 1, attrs + col,
                 (size_t)(state->screen_cols - col - 1));
     }
-    byte = term_map_character(state, byte);
-    line[col] = (char)byte;
+    ch = term_map_character(state, ch);
+    /* Cells hold the Basic Multilingual Plane, as Unifont does. */
+    if (ch > 0xffffu || (ch >= 0xd800u && ch <= 0xdfffu))
+        ch = 0xfffdu;
+    line[col] = (term_cell_t)ch;
     attrs[col] = state->current_attr;
-    state->last_printed = byte;
+    state->last_printed = (term_cell_t)ch;
     if (col + 1 > state->max_line_len) {
         state->max_line_len = (WORD)(col + 1);
     }
@@ -351,7 +261,7 @@ static void term_continue_utf8(term_state_t *state, unsigned char byte)
         (state->utf8_codepoint << 6) | (uint32_t)(byte & 0x3fu);
     --state->utf8_remaining;
     if (state->utf8_remaining == 0) {
-        term_put_character(state, term_map_unicode(state->utf8_codepoint));
+        term_put_character(state, state->utf8_codepoint);
         state->utf8_codepoint = 0u;
     }
 }
@@ -423,25 +333,26 @@ static void term_erase_line(term_state_t *state, WORD mode)
 static void term_insert_delete_chars(term_state_t *state, WORD count,
                                      int insert)
 {
-    char *line = line_at(state, state->cursor_row);
+    term_cell_t *line = line_at(state, state->cursor_row);
     unsigned char *attrs = attr_line_at(state, state->cursor_row);
     WORD available = (WORD)(state->screen_cols - state->cursor_col);
+    size_t cell = sizeof(term_cell_t);
 
     count = clamp_word(count, 1, available);
     if (insert != 0) {
         memmove(line + state->cursor_col + count, line + state->cursor_col,
-                (size_t)(available - count));
+                (size_t)(available - count) * cell);
         memmove(attrs + state->cursor_col + count,
                 attrs + state->cursor_col, (size_t)(available - count));
-        memset(line + state->cursor_col, 0, (size_t)count);
+        memset(line + state->cursor_col, 0, (size_t)count * cell);
         memset(attrs + state->cursor_col, 0, (size_t)count);
     } else {
         memmove(line + state->cursor_col, line + state->cursor_col + count,
-                (size_t)(available - count));
+                (size_t)(available - count) * cell);
         memmove(attrs + state->cursor_col,
                 attrs + state->cursor_col + count,
                 (size_t)(available - count));
-        memset(line + state->screen_cols - count, 0, (size_t)count);
+        memset(line + state->screen_cols - count, 0, (size_t)count * cell);
         memset(attrs + state->screen_cols - count, 0, (size_t)count);
     }
 }

@@ -180,6 +180,8 @@ int gem_rpc_valid_request(uint16_t opcode, const void *payload, uint32_t size)
             REQUEST(SCRP_WRITE, gem_rpc_path_t);
             REQUEST(FSEL_INPUT, gem_rpc_fsel_t);
             REQUEST(FSEL_OPTIONS, gem_rpc_fsel_options_req_t);
+            REQUEST(TEXT_MODE, gem_rpc_text_mode_req_t);
+            REQUEST(FRAME_STYLE, gem_rpc_frame_style_req_t);
             REQUEST(V_SHOW_C, gem_rpc_handle_word_req_t);
         default:
             return 0;

@@ -29,9 +29,10 @@ provides the GEM Desktop, windows, menus and dialogs together with a file
 manager, terminal, document tools and the Stout Atari executable runner.
 
 Project-owned code is licensed under [GPL-2.0-or-later](LICENSE).
-Gemread retains [AGPL-3.0-or-later](src/apps/gemread/LICENSE); third-party
-dependencies, original manuals and historical sample assets retain their
-respective licenses and notices.
+Gemread retains [AGPL-3.0-or-later](src/apps/gemread/LICENSE); the generated
+GNU Unifont fallback keeps its [GPL/OFL terms](docs/licenses/UNIFONT.txt);
+third-party dependencies, original manuals and historical sample assets retain
+their respective licenses and notices.
 
 GEM can run in a Rasta viewer on a hosted development machine, or directly on
 a Linux framebuffer with keyboard and mouse input from the Linux text console.

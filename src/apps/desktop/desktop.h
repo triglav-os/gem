@@ -15,6 +15,7 @@
 #include "gem_protocol.h"
 #endif
 #include <gem/gemconf.h>
+#include <gem/text.h>
 
 #include <gem/os.h>
 
@@ -35,6 +36,7 @@ enum {
     MENU_TITLE_DESK,
     MENU_TITLE_FILE,
     MENU_TITLE_ARRANGE,
+    MENU_TITLE_OPTIONS,
     MENU_POPUPS,
     MENU_DESK_BOX,
     MENU_DESK_1,
@@ -59,6 +61,10 @@ enum {
     MENU_FILE_NEW_CSV,
     MENU_FILE_SELECT_ALL,
     MENU_FILE_ADD_DESKTOP,
+    /* Group separators follow the commands so command ranges stay intact. */
+    MENU_FILE_SEPARATOR_EDIT,
+    MENU_FILE_SEPARATOR_NEW,
+    MENU_FILE_SEPARATOR_SELECT,
     MENU_ARRANGE_BOX,
     MENU_ARRANGE_SHOW_AS_ICONS,
     MENU_ARRANGE_SEPARATOR,
@@ -66,6 +72,9 @@ enum {
     MENU_ARRANGE_SORT_DATE,
     MENU_ARRANGE_SORT_SIZE,
     MENU_ARRANGE_SORT_TYPE,
+    MENU_OPTIONS_BOX,
+    MENU_OPTIONS_NETWORK,
+    MENU_OPTIONS_REGIONAL,
     MENU_OBJECT_COUNT
 };
 
@@ -238,6 +247,10 @@ int desktop_disk_copy_entry(desktop_browser_window_t *source,
 void desktop_install_launchers(void);
 /* Resolve the executable for program launcher 2 or 3; nonzero on success. */
 int desktop_launcher_program(WORD launcher, char *program, size_t size);
+/* Resolve bundled program app on PATH or under bin/apps; nonzero on success. */
+int desktop_find_program(const char *app, char *program, size_t size);
+/* Start bundled program app through the AES shell; nonzero on success. */
+int desktop_run_program(const char *app);
 /* Route Return and arrow-key navigation to the active browser. */
 void desktop_browser_handle_key(WORD key);
 /* Remember a selected filesystem entry as a possible drag source. */
@@ -310,6 +323,8 @@ void desktop_probe_disks(void);
 void desktop_publish_location_selection(void);
 /* Re-read locations after a gemd-owned configuration change. */
 void desktop_refresh_locations(void);
+/* Reload regional.cfg for list dates and apply its time zone. */
+void desktop_regional_reload(void);
 /* Open the Locations selector, persist a chosen directory and rebuild icons. */
 void desktop_choose_location(void);
 /* Remove the selected configured desktop location. */

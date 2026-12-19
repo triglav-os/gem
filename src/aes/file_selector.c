@@ -9,6 +9,7 @@
 
 #include "fsel_private.h"
 
+#include "gem/charset.h"
 #include "platform/os.h"
 
 #include <stdlib.h>
@@ -302,6 +303,9 @@ static int aes_fsel_prepare(aes_fsel_state_t *state, char *pipath, char *pisel,
 
     gemctl_text_edit_init(&state->filter_edit, state->pattern,
                           sizeof(state->pattern));
+    /* Host paths are UTF-8 whatever the calling client's encoding. */
+    gemctl_text_edit_set_utf8(&state->path_edit, 1);
+    gemctl_text_edit_set_utf8(&state->filter_edit, 1);
 
     wind_get(0, WF_CXYWH, &desk.g_x, &desk.g_y, &desk.g_w, &desk.g_h);
     width = desk.g_w > 620 ? 620 : (WORD)(desk.g_w - 20);
@@ -339,11 +343,51 @@ static int aes_fsel_prepare(aes_fsel_state_t *state, char *pipath, char *pisel,
     return 1;
 }
 
+/* Types one Unicode character into the focused edit or the name. */
+static void aes_fsel_text(aes_fsel_state_t *state, uint32_t codepoint)
+{
+    char encoded[GEM_UTF8_MAX + 1u];
+    size_t count = gem_utf8_encode(codepoint, encoded);
+    size_t length;
+
+    if (gemctl_text_edit_active(&state->filter_edit)) {
+        if (gemctl_text_edit_codepoint(&state->filter_edit, codepoint) ==
+            GEMCTL_TEXT_EDIT_CHANGED) {
+            state->top_index = 0;
+            state->last_click_entry = NIL;
+            aes_fsel_reload_entries(state);
+            aes_fsel_sync_work(state);
+        }
+        return;
+    }
+    if (gemctl_text_edit_active(&state->path_edit)) {
+        (void)gemctl_text_edit_codepoint(&state->path_edit, codepoint);
+        return;
+    }
+    if (state->mode == AES_FSEL_DIRECTORY || count == 0u)
+        return;
+    if (state->editing_name == 0)
+        state->selection[0] = '\0';
+    state->editing_name = 1;
+    state->selected = NIL;
+    length = strlen(state->selection);
+    if (length + count < sizeof(state->selection)) {
+        memcpy(state->selection + length, encoded, count);
+        state->selection[length + count] = '\0';
+    }
+}
+
 static void aes_fsel_key(aes_fsel_state_t *state, WORD key, WORD modifiers)
 {
     WORD ascii = (WORD)(key & 0xffu);
     WORD scancode = (WORD)((key >> 8) & 0xffu);
     gemctl_text_edit_result_t path_result;
+
+    if (aes_state.last_key_text >= 0x80u &&
+        (modifiers & (K_CTRL | K_ALT)) == 0) {
+        aes_fsel_text(state, aes_state.last_key_text);
+        return;
+    }
 
     if (gemctl_text_edit_active(&state->filter_edit)) {
         gemctl_text_edit_result_t result = gemctl_text_edit_key_mod(
@@ -388,7 +432,8 @@ static void aes_fsel_key(aes_fsel_state_t *state, WORD key, WORD modifiers)
         if (state->mode != AES_FSEL_DIRECTORY && state->editing_name != 0) {
             length = strlen(state->selection);
             if (length > 0u) {
-                state->selection[length - 1u] = '\0';
+                state->selection[gem_utf8_prev(state->selection, length)] =
+                    '\0';
             }
         } else {
             aes_fsel_enter_directory(state, "..");
@@ -553,8 +598,22 @@ static void aes_fsel_button(aes_fsel_state_t *state, WORD x, WORD y)
     }
 }
 
+static WORD aes_fsel_run_body(char *pipath, char *pisel, WORD *pbutton,
+                              WORD mode, const char *title);
+
+/* Host file names are UTF-8, so the selector always draws UTF-8. */
 static WORD aes_fsel_run(char *pipath, char *pisel, WORD *pbutton, WORD mode,
                          const char *title)
+{
+    WORD previous = aes_text_begin_utf8();
+    WORD result = aes_fsel_run_body(pipath, pisel, pbutton, mode, title);
+
+    aes_text_end(previous);
+    return result;
+}
+
+static WORD aes_fsel_run_body(char *pipath, char *pisel, WORD *pbutton,
+                              WORD mode, const char *title)
 {
     aes_fsel_state_t state;
     WORD msg[8];
@@ -589,7 +648,10 @@ static WORD aes_fsel_run(char *pipath, char *pisel, WORD *pbutton, WORD mode,
         (void)mb;
         (void)ks;
         (void)br;
-        if ((event & MU_MESAG) != 0) {
+        if ((event & MU_MESAG) != 0 && msg[0] == GEM_MSG_TEXT) {
+            aes_fsel_text(&state, GEM_TEXT_CODEPOINT(msg));
+            aes_fsel_draw(&state, NULL);
+        } else if ((event & MU_MESAG) != 0) {
             aes_fsel_message(&state, msg);
         }
         if ((event & MU_KEYBD) != 0) {

@@ -78,6 +78,10 @@ typedef struct aes_app {
     WORD input_event_count;
     WORD physical_key_reset;
     WORD physical_key_events;
+    /* GEM_TEXT_ATARI unless the client opted into gem/text.h UTF-8. */
+    WORD text_mode;
+    /* GEM_FRAME_COMPACT unless the client chose gem/frame.h classic. */
+    WORD frame_style;
 } aes_app_t;
 
 typedef struct aes_system_item {
@@ -152,6 +156,9 @@ typedef struct aes_state {
     WORD mouse_applied_cursor;
     WORD mouse_cursor_hidden;
     WORD key_state;
+    /* Unicode text of the last MU_KEYBD press, for UTF-8 form editing. */
+    uint32_t last_key_text;
+    UWORD last_key;
     WORD menu_saved_count;
     GRECT menu_saved_rects[AES_MAX_MENU_SAVED_REGIONS];
     uint8_t *menu_saved_pixels[AES_MAX_MENU_SAVED_REGIONS];
@@ -376,5 +383,7 @@ void aes_restore_region_pixels(const GRECT *rect, uint8_t *pixels);
 
 /* Resolve the foremost current-application parent, or the desktop. */
 void aes_dialog_parent_rect(GRECT *area);
+
+#include "aes_text.h"
 
 #endif

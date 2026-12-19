@@ -11,6 +11,7 @@
 #include "rasta_internal.h"
 
 #include "platform/hid.h"
+#include "platform/keyboard.h"
 #include "platform/raster.h"
 
 #include <arpa/inet.h>
@@ -48,7 +49,10 @@ static int g_socket_fd = -1;
 static int16_t g_mouse_x;
 static int16_t g_mouse_y;
 static uint16_t g_button_flags;
-static uint16_t g_key_mods;
+static gem_keyboard_t g_keyboard;
+static int g_keyboard_ready;
+static gem_hid_event_t g_pending_key;
+static int g_have_pending_key;
 
 static void rasta_hid_trace(const char *fmt, ...)
 {
@@ -232,34 +236,56 @@ static void fill_button_event(gem_hid_event_t *evt, uint16_t button,
     g_mouse_y = message->par2;
 }
 
+static gem_keyboard_t *keyboard_state(void)
+{
+    if (!g_keyboard_ready) {
+        gem_keyboard_init(&g_keyboard);
+        g_keyboard_ready = 1;
+    }
+    return &g_keyboard;
+}
+
+static void copy_key_event(gem_hid_event_t *evt,
+                           const gem_keyboard_event_t *key)
+{
+    memset(evt, 0, sizeof(*evt));
+    evt->type = GEM_HID_KEY;
+    evt->flags = (uint16_t)(key->pressed ? 1u : 0u);
+    evt->x = g_mouse_x;
+    evt->y = g_mouse_y;
+    evt->key = key->key;
+    evt->mod = key->modifiers;
+    evt->text = key->text;
+}
+
+/* Rasta reports USB usages, which the shared layouts translate directly.
+ * A second event from a dead key waits in g_pending_key. */
 static void fill_key_event(gem_hid_event_t *evt,
                            const struct rasta_input_message *message,
                            int pressed)
 {
-    uint16_t key = (uint16_t)message->par1;
-    uint16_t modifier = rasta_modifier_mask(key);
+    gem_keyboard_event_t keys[GEM_KEYBOARD_EVENTS_MAX];
+    uint8_t usage = (uint8_t)((uint16_t)message->par1 & 0xffu);
+    size_t count =
+        gem_keyboard_translate(keyboard_state(), usage, pressed, keys);
 
-    if (modifier != 0u) {
-        if (pressed != 0) {
-            g_key_mods = (uint16_t)(g_key_mods | modifier);
-        } else {
-            g_key_mods = (uint16_t)(g_key_mods & (uint16_t)~modifier);
-        }
+    if (count == 0u) {
+        memset(&keys[0], 0, sizeof(keys[0]));
+        keys[0].key = (uint16_t)((uint16_t)usage << 8);
+        keys[0].pressed = pressed;
+        count = 1u;
     }
-
-    evt->type = GEM_HID_KEY;
-    evt->flags = (uint16_t)((pressed != 0) ? 1u : 0u);
-    evt->x = g_mouse_x;
-    evt->y = g_mouse_y;
-    evt->dx = 0;
-    evt->dy = 0;
-    evt->button = 0u;
-    evt->key = rasta_key_to_gem(key, g_key_mods);
-    evt->mod = g_key_mods;
+    copy_key_event(evt, &keys[0]);
+    if (count > 1u) {
+        copy_key_event(&g_pending_key, &keys[1]);
+        g_have_pending_key = 1;
+    }
     rasta_hid_trace(
-        "key raw=%u pressed=%d gem=0x%04x ascii=%u scan=%u mod=0x%04x",
-        (unsigned)key, pressed, evt->key, (unsigned)(evt->key & 0xffu),
-        (unsigned)((evt->key >> 8) & 0xffu), (unsigned)evt->mod);
+        "key raw=%u pressed=%d gem=0x%04x ascii=%u scan=%u mod=0x%04x "
+        "text=U+%04X",
+        (unsigned)usage, pressed, evt->key, (unsigned)(evt->key & 0xffu),
+        (unsigned)((evt->key >> 8) & 0xffu), (unsigned)evt->mod,
+        (unsigned)evt->text);
 }
 
 static int translate_message(gem_hid_event_t *evt,
@@ -352,7 +378,8 @@ int gem_hid_init(void)
     g_mouse_x = 0;
     g_mouse_y = 0;
     g_button_flags = 0u;
-    g_key_mods = 0u;
+    gem_keyboard_reset(keyboard_state());
+    g_have_pending_key = 0;
     return 1;
 }
 
@@ -366,7 +393,18 @@ void gem_hid_shutdown(void)
     g_mouse_x = 0;
     g_mouse_y = 0;
     g_button_flags = 0u;
-    g_key_mods = 0u;
+    gem_keyboard_reset(keyboard_state());
+    g_have_pending_key = 0;
+}
+
+int gem_hid_set_keyboard_layout(const char *layout)
+{
+    return gem_keyboard_set_layout(keyboard_state(), layout);
+}
+
+const char *gem_hid_keyboard_layout(void)
+{
+    return gem_keyboard_current_layout(keyboard_state());
 }
 
 int gem_hid_poll(gem_hid_event_t *evt)
@@ -374,7 +412,15 @@ int gem_hid_poll(gem_hid_event_t *evt)
     struct rasta_input_message message;
     int rc;
 
-    if (evt == NULL || g_socket_fd < 0) {
+    if (evt == NULL) {
+        return 0;
+    }
+    if (g_have_pending_key) {
+        *evt = g_pending_key;
+        g_have_pending_key = 0;
+        return 1;
+    }
+    if (g_socket_fd < 0) {
         return 0;
     }
 

@@ -1,7 +1,9 @@
 /*
- * Maps Linux evdev key codes to GEM keyboard codes: modifier bits, the
- * USB HID scan codes AES applications expect and the ASCII produced under
- * the active shift state.
+ * Maps Linux evdev key codes to the USB HID usages GEM applications receive
+ * as scan codes. The table covers the main block, function keys, editing
+ * and cursor keys, the numeric keypad, the ISO 102nd key and modifiers.
+ * Linux reports both the US backslash key and the ISO key beside Enter as
+ * KEY_BACKSLASH; the layouts give usages 0x31 and 0x32 the same symbols.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  * Copyright (C) 2026 tomaz stih
@@ -10,304 +12,59 @@
 #include "keymap.h"
 
 #include <linux/input-event-codes.h>
+#include <stddef.h>
 
-uint16_t modifier_for_key(uint16_t code)
-{
-    switch (code) {
-        case KEY_LEFTSHIFT:
-            return gem_mod_lshift;
-        case KEY_RIGHTSHIFT:
-            return gem_mod_rshift;
-        case KEY_LEFTCTRL:
-        case KEY_RIGHTCTRL:
-            return gem_mod_ctrl;
-        case KEY_LEFTALT:
-        case KEY_RIGHTALT:
-            return gem_mod_alt;
-        default:
-            return 0u;
-    }
-}
+typedef struct keymap_entry {
+    uint16_t code;
+    uint8_t usage;
+} keymap_entry_t;
+
+static const keymap_entry_t g_keymap[] = {
+    {KEY_ESC, 0x29u},        {KEY_1, 0x1eu},         {KEY_2, 0x1fu},
+    {KEY_3, 0x20u},          {KEY_4, 0x21u},         {KEY_5, 0x22u},
+    {KEY_6, 0x23u},          {KEY_7, 0x24u},         {KEY_8, 0x25u},
+    {KEY_9, 0x26u},          {KEY_0, 0x27u},         {KEY_MINUS, 0x2du},
+    {KEY_EQUAL, 0x2eu},      {KEY_BACKSPACE, 0x2au}, {KEY_TAB, 0x2bu},
+    {KEY_Q, 0x14u},          {KEY_W, 0x1au},         {KEY_E, 0x08u},
+    {KEY_R, 0x15u},          {KEY_T, 0x17u},         {KEY_Y, 0x1cu},
+    {KEY_U, 0x18u},          {KEY_I, 0x0cu},         {KEY_O, 0x12u},
+    {KEY_P, 0x13u},          {KEY_LEFTBRACE, 0x2fu}, {KEY_RIGHTBRACE, 0x30u},
+    {KEY_ENTER, 0x28u},      {KEY_LEFTCTRL, 0xe0u},  {KEY_A, 0x04u},
+    {KEY_S, 0x16u},          {KEY_D, 0x07u},         {KEY_F, 0x09u},
+    {KEY_G, 0x0au},          {KEY_H, 0x0bu},         {KEY_J, 0x0du},
+    {KEY_K, 0x0eu},          {KEY_L, 0x0fu},         {KEY_SEMICOLON, 0x33u},
+    {KEY_APOSTROPHE, 0x34u}, {KEY_GRAVE, 0x35u},     {KEY_LEFTSHIFT, 0xe1u},
+    {KEY_BACKSLASH, 0x31u},  {KEY_Z, 0x1du},         {KEY_X, 0x1bu},
+    {KEY_C, 0x06u},          {KEY_V, 0x19u},         {KEY_B, 0x05u},
+    {KEY_N, 0x11u},          {KEY_M, 0x10u},         {KEY_COMMA, 0x36u},
+    {KEY_DOT, 0x37u},        {KEY_SLASH, 0x38u},     {KEY_RIGHTSHIFT, 0xe5u},
+    {KEY_KPASTERISK, 0x55u}, {KEY_LEFTALT, 0xe2u},   {KEY_SPACE, 0x2cu},
+    {KEY_CAPSLOCK, 0x39u},   {KEY_F1, 0x3au},        {KEY_F2, 0x3bu},
+    {KEY_F3, 0x3cu},         {KEY_F4, 0x3du},        {KEY_F5, 0x3eu},
+    {KEY_F6, 0x3fu},         {KEY_F7, 0x40u},        {KEY_F8, 0x41u},
+    {KEY_F9, 0x42u},         {KEY_F10, 0x43u},       {KEY_NUMLOCK, 0x53u},
+    {KEY_SCROLLLOCK, 0x47u}, {KEY_KP7, 0x5fu},       {KEY_KP8, 0x60u},
+    {KEY_KP9, 0x61u},        {KEY_KPMINUS, 0x56u},   {KEY_KP4, 0x5cu},
+    {KEY_KP5, 0x5du},        {KEY_KP6, 0x5eu},       {KEY_KPPLUS, 0x57u},
+    {KEY_KP1, 0x59u},        {KEY_KP2, 0x5au},       {KEY_KP3, 0x5bu},
+    {KEY_KP0, 0x62u},        {KEY_KPDOT, 0x63u},     {KEY_102ND, 0x64u},
+    {KEY_F11, 0x44u},        {KEY_F12, 0x45u},       {KEY_KPENTER, 0x58u},
+    {KEY_RIGHTCTRL, 0xe4u},  {KEY_KPSLASH, 0x54u},   {KEY_SYSRQ, 0x46u},
+    {KEY_RIGHTALT, 0xe6u},   {KEY_HOME, 0x4au},      {KEY_UP, 0x52u},
+    {KEY_PAGEUP, 0x4bu},     {KEY_LEFT, 0x50u},      {KEY_RIGHT, 0x4fu},
+    {KEY_END, 0x4du},        {KEY_DOWN, 0x51u},      {KEY_PAGEDOWN, 0x4eu},
+    {KEY_INSERT, 0x49u},     {KEY_DELETE, 0x4cu},    {KEY_PAUSE, 0x48u},
+    {KEY_LEFTMETA, 0xe3u},   {KEY_RIGHTMETA, 0xe7u}, {KEY_COMPOSE, 0x65u},
+};
 
 uint8_t usb_scan_for_key(uint16_t code)
 {
-    if (code >= KEY_A && code <= KEY_Z) {
-        return (uint8_t)(4u + code - KEY_A);
-    }
-    if (code >= KEY_1 && code <= KEY_9) {
-        return (uint8_t)(30u + code - KEY_1);
-    }
+    size_t index;
 
-    switch (code) {
-        case KEY_0:
-            return 39u;
-        case KEY_ENTER:
-            return 40u;
-        case KEY_ESC:
-            return 41u;
-        case KEY_BACKSPACE:
-            return 42u;
-        case KEY_TAB:
-            return 43u;
-        case KEY_SPACE:
-            return 44u;
-        case KEY_MINUS:
-            return 45u;
-        case KEY_EQUAL:
-            return 46u;
-        case KEY_LEFTBRACE:
-            return 47u;
-        case KEY_RIGHTBRACE:
-            return 48u;
-        case KEY_BACKSLASH:
-            return 49u;
-        case KEY_SEMICOLON:
-            return 51u;
-        case KEY_APOSTROPHE:
-            return 52u;
-        case KEY_GRAVE:
-            return 53u;
-        case KEY_COMMA:
-            return 54u;
-        case KEY_DOT:
-            return 55u;
-        case KEY_SLASH:
-            return 56u;
-        case KEY_CAPSLOCK:
-            return 57u;
-        case KEY_F1:
-            return 58u;
-        case KEY_F2:
-            return 59u;
-        case KEY_F3:
-            return 60u;
-        case KEY_F4:
-            return 61u;
-        case KEY_F5:
-            return 62u;
-        case KEY_F6:
-            return 63u;
-        case KEY_F7:
-            return 64u;
-        case KEY_F8:
-            return 65u;
-        case KEY_F9:
-            return 66u;
-        case KEY_F10:
-            return 67u;
-        case KEY_F11:
-            return 68u;
-        case KEY_F12:
-            return 69u;
-        case KEY_HOME:
-            return 74u;
-        case KEY_PAGEUP:
-            return 75u;
-        case KEY_DELETE:
-            return 76u;
-        case KEY_END:
-            return 77u;
-        case KEY_PAGEDOWN:
-            return 78u;
-        case KEY_RIGHT:
-            return 79u;
-        case KEY_LEFT:
-            return 80u;
-        case KEY_DOWN:
-            return 81u;
-        case KEY_UP:
-            return 82u;
-        case KEY_LEFTCTRL:
-            return 224u;
-        case KEY_LEFTSHIFT:
-            return 225u;
-        case KEY_LEFTALT:
-            return 226u;
-        case KEY_RIGHTCTRL:
-            return 228u;
-        case KEY_RIGHTSHIFT:
-            return 229u;
-        case KEY_RIGHTALT:
-            return 230u;
-        default:
-            return (uint8_t)code;
-    }
-}
-
-uint8_t ascii_for_key(uint16_t code, uint16_t modifiers, int caps_lock)
-{
-    int shifted = (modifiers & (gem_mod_lshift | gem_mod_rshift)) != 0u;
-    int upper = shifted != caps_lock;
-    char letter = 0;
-
-    /*
-     * Linux KEY_* letter codes are NOT A..Z contiguous (they follow the
-     * physical QWERTY rows: Q..P, A..L, Z..M). Mapping with
-     * 'a' + (code - KEY_A) turns L into 'i' and S into 'b'.
-     */
-    switch (code) {
-        case KEY_A:
-            letter = 'a';
-            break;
-        case KEY_B:
-            letter = 'b';
-            break;
-        case KEY_C:
-            letter = 'c';
-            break;
-        case KEY_D:
-            letter = 'd';
-            break;
-        case KEY_E:
-            letter = 'e';
-            break;
-        case KEY_F:
-            letter = 'f';
-            break;
-        case KEY_G:
-            letter = 'g';
-            break;
-        case KEY_H:
-            letter = 'h';
-            break;
-        case KEY_I:
-            letter = 'i';
-            break;
-        case KEY_J:
-            letter = 'j';
-            break;
-        case KEY_K:
-            letter = 'k';
-            break;
-        case KEY_L:
-            letter = 'l';
-            break;
-        case KEY_M:
-            letter = 'm';
-            break;
-        case KEY_N:
-            letter = 'n';
-            break;
-        case KEY_O:
-            letter = 'o';
-            break;
-        case KEY_P:
-            letter = 'p';
-            break;
-        case KEY_Q:
-            letter = 'q';
-            break;
-        case KEY_R:
-            letter = 'r';
-            break;
-        case KEY_S:
-            letter = 's';
-            break;
-        case KEY_T:
-            letter = 't';
-            break;
-        case KEY_U:
-            letter = 'u';
-            break;
-        case KEY_V:
-            letter = 'v';
-            break;
-        case KEY_W:
-            letter = 'w';
-            break;
-        case KEY_X:
-            letter = 'x';
-            break;
-        case KEY_Y:
-            letter = 'y';
-            break;
-        case KEY_Z:
-            letter = 'z';
-            break;
-        default:
-            break;
-    }
-    if (letter != 0) {
-        if (upper) {
-            letter = (char)(letter - 'a' + 'A');
+    for (index = 0u; index < sizeof(g_keymap) / sizeof(g_keymap[0]); ++index) {
+        if (g_keymap[index].code == code) {
+            return g_keymap[index].usage;
         }
-        return (uint8_t)letter;
     }
-
-    if (code >= KEY_1 && code <= KEY_9) {
-        static const char normal[] = "123456789";
-        static const char shifted_digits[] = "!@#$%^&*(";
-
-        return (uint8_t)(shifted ? shifted_digits[code - KEY_1]
-                                 : normal[code - KEY_1]);
-    }
-    switch (code) {
-        case KEY_0:
-            return (uint8_t)(shifted ? ')' : '0');
-        case KEY_ENTER:
-        case KEY_KPENTER:
-            return '\n';
-        case KEY_ESC:
-            return 27u;
-        case KEY_BACKSPACE:
-            return '\b';
-        case KEY_TAB:
-            return '\t';
-        case KEY_SPACE:
-            return ' ';
-        case KEY_MINUS:
-            return (uint8_t)(shifted ? '_' : '-');
-        case KEY_EQUAL:
-            return (uint8_t)(shifted ? '+' : '=');
-        case KEY_LEFTBRACE:
-            return (uint8_t)(shifted ? '{' : '[');
-        case KEY_RIGHTBRACE:
-            return (uint8_t)(shifted ? '}' : ']');
-        case KEY_BACKSLASH:
-            return (uint8_t)(shifted ? '|' : '\\');
-        case KEY_SEMICOLON:
-            return (uint8_t)(shifted ? ':' : ';');
-        case KEY_APOSTROPHE:
-            return (uint8_t)(shifted ? '"' : '\'');
-        case KEY_GRAVE:
-            return (uint8_t)(shifted ? '~' : '`');
-        case KEY_COMMA:
-            return (uint8_t)(shifted ? '<' : ',');
-        case KEY_DOT:
-            return (uint8_t)(shifted ? '>' : '.');
-        case KEY_SLASH:
-            return (uint8_t)(shifted ? '?' : '/');
-        case KEY_KP0:
-            return '0';
-        case KEY_KP1:
-            return '1';
-        case KEY_KP2:
-            return '2';
-        case KEY_KP3:
-            return '3';
-        case KEY_KP4:
-            return '4';
-        case KEY_KP5:
-            return '5';
-        case KEY_KP6:
-            return '6';
-        case KEY_KP7:
-            return '7';
-        case KEY_KP8:
-            return '8';
-        case KEY_KP9:
-            return '9';
-        case KEY_KPDOT:
-            return '.';
-        case KEY_KPMINUS:
-            return '-';
-        case KEY_KPPLUS:
-            return '+';
-        case KEY_KPASTERISK:
-            return '*';
-        case KEY_KPSLASH:
-            return '/';
-        default:
-            return 0u;
-    }
+    return (uint8_t)code;
 }

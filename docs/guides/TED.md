@@ -37,10 +37,14 @@ space, a tab or the end of the line) are drawn bold across the whole row. The
 emphasis is display-only: the saved file is unchanged plain text.
 
 Ted accepts text up to 1 MiB and rejects NUL-containing input. Existing UTF-8
-bytes are preserved; cursor movement skips continuation bytes. The current GEM
-font displays unsupported characters as `?`, and keyboard insertion supports
-printable ASCII, tabs and newlines. Existing CRLF files retain CRLF for newly
-inserted lines. The clipboard is local to this editor instance. Ted has no
+bytes are preserved; cursor movement skips continuation bytes. Ted requests
+the UTF-8 text extension. With it, gemd draws each character from the Atari ST
+font when that font has it, and otherwise from Unifont. Characters typed
+through the active keyboard layout (for example `č` or `€`) are inserted as
+UTF-8, along with printable ASCII, tabs and newlines. Each character takes one
+cell, so a wide glyph overlaps the next one. Against a gemd without the
+extension, non-ASCII text is drawn as `?`. Existing CRLF files retain CRLF for
+newly inserted lines. The clipboard is local to this editor instance. Ted has no
 persistent settings file or background service.
 
 Validation lives in `tests/unit/ted/` and `tests/uat/samples/ted.py`. All build,

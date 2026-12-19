@@ -167,16 +167,23 @@ def check(session):
     session.pause(.5)
     closed = session.frame('browser_closed')
     assert crop(closed, 240, 42, 280, 220) == crop(initial, 240, 42, 280, 220), 'Desktop was not restored after close'
-    session.event(3, 104, 10)
-    session.event(10, 104, 10)
-    session.event(11, 104, 10)
-    session.event(3, 639, 399)
-    file_gone = session.frame('file_absent')
-    difference = sum(left != right for left, right in zip(
-        crop(file_gone, 80, 24, 112, 45),
-        crop(initial, 80, 24, 112, 45)))
-    assert difference < 16, \
+    # Only the system menu and Options remain on the bare desktop's bar.
+    assert crop(closed, 24, 0, 616, 19) == crop(initial, 24, 0, 616, 19), \
         'File menu must be absent once the file manager is closed'
+    session.event(3, 78, 10)
+    session.event(10, 78, 10)
+    options = session.frame('options_menu')
+    assert crop(options, 42, 22, 180, 36) != crop(initial, 42, 22, 180, 36), \
+        'Options menu did not drop on the bare desktop'
+    session.event(11, 78, 10)
+    session.event(3, 639, 399)
+    session.event(10, 639, 399)
+    session.event(11, 639, 399)
+    session.pause()
+    options_closed = session.frame('options_closed')
+    # Below the pointer, which still rests on the Options title.
+    assert crop(options_closed, 0, 28, 300, 50) == \
+        crop(initial, 0, 28, 300, 50), 'Options menu did not close'
     double_click(session, 52, 120)  # Files launcher.
     launched = session.frame('file_manager_launcher')
     assert crop(launched, 240, 42, 280, 16) == crop(opened, 240, 42, 280, 16), \

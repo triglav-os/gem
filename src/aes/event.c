@@ -267,6 +267,8 @@ WORD evnt_keybd(void)
             }
             if (evt.type == GEM_HID_KEY && (evt.flags & 1u) != 0u) {
                 aes_store_key_state(&evt);
+                aes_state.last_key_text = evt.text;
+                aes_state.last_key = evt.key;
                 return (WORD)evt.key;
             }
         }
@@ -505,6 +507,13 @@ WORD evnt_multi(UWORD flags, UWORD bclk, UWORD bmsk, UWORD bst, UWORD m1flags,
                 continue;
             }
 
+            /* gem/text.h: non-ASCII text reaches UTF-8 clients whole. */
+            if ((flags & MU_MESAG) != 0u && mepbuff != NULL &&
+                aes_text_message(aes_state.current_app_id, &evt, mepbuff)) {
+                graf_mkstate(pmx, pmy, pmb, pks);
+                return MU_MESAG;
+            }
+
             if ((flags & GEM_MU_KEY) != 0u && evt.type == GEM_HID_KEY) {
                 graf_mkstate(pmx, pmy, pmb, pks);
                 if (pkr != NULL) *pkr = (WORD)evt.key;
@@ -518,6 +527,8 @@ WORD evnt_multi(UWORD flags, UWORD bclk, UWORD bmsk, UWORD bst, UWORD m1flags,
                 if (pkr != NULL) {
                     *pkr = (WORD)evt.key;
                 }
+                aes_state.last_key_text = evt.text;
+                aes_state.last_key = evt.key;
                 graf_mkstate(pmx, pmy, pmb, pks);
                 if (pks)
                     *pks = (WORD)evt.mod;

@@ -57,8 +57,11 @@ int stout_handle_bios(void)
         stout_set_reg(M68K_REG_D0, g_stout.disk_mounted ? 5u : 4u);
         return 1;
     }
-    if (opcode == 11u) { /* Kbshift: no hosted modifiers yet. */
-        stout_set_reg(M68K_REG_D0, 0u);
+    if (opcode == 11u) { /* Kbshift: the host modifiers (K_* = TOS bits). */
+        WORD x, y, buttons, keys = 0;
+
+        graf_mkstate(&x, &y, &buttons, &keys);
+        stout_set_reg(M68K_REG_D0, (uint32_t)(keys & 0x1f));
         return 1;
     }
     if (!g_stout.disk_mounted) {

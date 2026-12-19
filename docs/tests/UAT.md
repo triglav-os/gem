@@ -153,7 +153,9 @@ then scrolls using the GEM scrollbar. It separately types an address containing
 `y`, navigates with Enter, and uses the Back toolbar button. It then covers the
 browser client with another GEM application and clicks the still-exposed
 Gemscape title, requiring z-order, CEF content and the full client viewport to
-be restored. Cursor movement across the opaque CEF viewport must leave a
+be restored. Before that, a second Gemscape launch must exit with status 0
+after topping the covered browser instead of opening another one. Cursor
+movement across the opaque CEF viewport must leave a
 visible GEM pointer at its new position and erase it from the old one. The test
 closes Gemscape normally and rejects sanitizer,
 undefined-behavior and stack-smashing diagnostics.
@@ -225,7 +227,9 @@ The persistent lookup regression is `test_desktop_icon_lookup`, described in
 Desktop checks also open the three-line system menu, require distinct
 Add Location, Remove Location and Shutdown rows with separators, open/cancel
 the directory chooser, assert that Desk has no blank rows with one browser
-window, and reopen the configured Workspace with File → Open.
+window, and reopen the configured Workspace with File → Open. After the
+browser closes, only the system and Options titles remain on the bar, and
+Options drops and closes its Network and Regional settings menu.
 The F5 integration test separately runs every bundled application plus
 Maestro, checks the Shutdown confirmation, and exercises overlapping window
 movement and redraw through real HID and independent RPC.

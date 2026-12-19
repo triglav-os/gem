@@ -175,6 +175,12 @@ VOID v_gtext(VDI_HANDLE handle, WORD x, WORD y, CONST BYTE *text)
         return;
     }
 
+    if (vdi_text_encoding() == GEM_CHARSET_UTF8) {
+        vdi_draw_utf8_text(pen_x, top_y, cursor, vdi_state.text_color,
+                           (vdi_compat.text_effects & 1) != 0);
+        vdi_present_screen();
+        return;
+    }
     while (*cursor != '\0') {
         vdi_draw_glyph(pen_x, top_y, *cursor, vdi_state.text_color);
         /* Thickened text (effect bit 0) overstrikes one pixel to the right.

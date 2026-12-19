@@ -169,12 +169,19 @@ void ted_draw(ted_state_t *s)
                     vsf_color(s->vdi, WHITE);
                     v_bar(s->vdi, box);
                 }
-                char glyph[2] = {c >= 32 && c < 127 ? (char)c : '?', 0};
+                size_t next = ted_document_step(&s->doc, pos, 1);
+                char glyph[8] = {c >= 32 && c < 127 ? (char)c : '?', 0};
+                /* Under the UTF-8 extension gemd draws the whole character
+                 * (Atari font, else Unifont); otherwise non-ASCII is '?'. */
+                if (s->utf8 && c >= 128 && next - pos < sizeof(glyph)) {
+                    memcpy(glyph, s->doc.text + pos, next - pos);
+                    glyph[next - pos] = 0;
+                }
                 if (visible && c != '\n' && c != '\r' && c != '\t') {
                     vst_color(s->vdi, selected ? BLACK : WHITE);
                     v_gtext(s->vdi, x, y + s->ch - 3, (const BYTE *)glyph);
                 }
-                pos = ted_document_step(&s->doc, pos, 1);
+                pos = next;
                 if (c == '\n') {
                     y += s->ch;
                     col = 0;

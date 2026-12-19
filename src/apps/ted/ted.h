@@ -8,7 +8,9 @@
 #define TED_H
 #include "document.h"
 #include <gem.h>
+#include <gem/charset.h>
 #include <gem/gemctl.h>
+#include <gem/text.h>
 #include <platform/os.h>
 
 enum {
@@ -44,6 +46,8 @@ typedef struct ted_state {
     char path[GEM_OS_PATH_MAX], *clipboard;
     /* Nonzero while Ted shows the I-beam over its text area. */
     int text_pointer;
+    /* Nonzero when gemd draws UTF-8 for Ted (gem/text.h extension). */
+    int utf8;
 } ted_state_t;
 
 /* Refresh the editable work rectangle after opening, moving or resizing. */

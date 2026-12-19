@@ -9,6 +9,8 @@
 
 #include "terminal.h"
 
+#include <gem/charset.h>
+
 void sync_layout(term_state_t *state)
 {
     wind_get(state->handle, WF_WORKXYWH, &state->work.g_x, &state->work.g_y,
@@ -57,10 +59,95 @@ static void update_window_controls(term_state_t *state)
         0, 0, 0);
 }
 
+/* ASCII stand-ins for characters the Atari ST set lacks. */
+static char term_ascii_fallback(uint32_t codepoint)
+{
+    if ((codepoint >= 0x2500u && codepoint <= 0x2501u) ||
+        (codepoint >= 0x2504u && codepoint <= 0x2505u) ||
+        (codepoint >= 0x2508u && codepoint <= 0x2509u) ||
+        (codepoint >= 0x23bau && codepoint <= 0x23bdu) ||
+        (codepoint >= 0x2010u && codepoint <= 0x2015u))
+        return '-';
+    if ((codepoint >= 0x2502u && codepoint <= 0x2503u) ||
+        (codepoint >= 0x2506u && codepoint <= 0x2507u) ||
+        (codepoint >= 0x250au && codepoint <= 0x250bu))
+        return '|';
+    if (codepoint >= 0x250cu && codepoint <= 0x257fu)
+        return '+';
+    if (codepoint >= 0x2580u && codepoint <= 0x259fu)
+        return '#';
+    switch (codepoint) {
+        case 0x00a0u:
+            return ' ';
+        case 0x2018u:
+        case 0x2019u:
+            return '\'';
+        case 0x201cu:
+        case 0x201du:
+            return '"';
+        case 0x2022u:
+        case 0x25cfu:
+        case 0x25c6u:
+        case 0x00b7u:
+        case 0x2800u:
+            return '*';
+        case 0x2026u:
+            return '.';
+        case 0x2190u:
+        case 0x2264u:
+            return '<';
+        case 0x2191u:
+            return '^';
+        case 0x2192u:
+        case 0x2265u:
+            return '>';
+        case 0x2193u:
+            return 'v';
+        case 0x26a0u:
+        case 0x2260u:
+            return '!';
+        case 0x2713u:
+        case 0x2714u:
+            return 'x';
+        default:
+            return codepoint >= 0x2800u && codepoint <= 0x28ffu ? '*' : '?';
+    }
+}
+
+size_t term_cell_text(const term_state_t *state, term_cell_t cell, char *out)
+{
+    unsigned char atari;
+
+    if (cell == 0u) {
+        out[0] = ' ';
+        return 1u;
+    }
+    if (cell < 0x80u) {
+        out[0] = (char)cell;
+        return 1u;
+    }
+    if (state->utf8_text) {
+        size_t count = gem_utf8_encode(cell, out);
+
+        if (count != 0u)
+            return count;
+    }
+    atari = gem_charset_unicode_to_atari(cell);
+    out[0] = atari != 0u ? (char)atari : term_ascii_fallback(cell);
+    return 1u;
+}
+
+static void draw_terminal_text(WORD x, WORD y, const char *text, int bold)
+{
+    v_gtext(vdi_handle, x, y, (CONST BYTE *)text);
+    if (bold)
+        v_gtext(vdi_handle, (WORD)(x + 1), y, (CONST BYTE *)text);
+}
+
 static void draw_terminal_row(term_state_t *state, WORD logical_row,
                               WORD row_top, WORD text_y)
 {
-    char *line = line_at(state, logical_row);
+    term_cell_t *line = line_at(state, logical_row);
     unsigned char *attrs = attr_line_at(state, logical_row);
     WORD first_col = state->scroll_col;
     WORD last_col = (WORD)(first_col + state->visible_cols);
@@ -72,15 +159,15 @@ static void draw_terminal_row(term_state_t *state, WORD logical_row,
     while (col < last_col) {
         char text[TERM_MAX_COLS + 1];
         unsigned char attr = attrs[col];
+        int bold = (attr & TERM_ATTR_BOLD) != 0u;
         WORD run_start = col;
+        WORD text_col = col;
         WORD length = 0;
+        WORD run_end = col;
         WORD x;
 
-        while (col < last_col && attrs[col] == attr) {
-            text[length++] = line[col] != '\0' ? line[col] : ' ';
-            ++col;
-        }
-        text[length] = '\0';
+        while (run_end < last_col && attrs[run_end] == attr)
+            ++run_end;
         x = (WORD)(state->work.g_x + TERM_MARGIN +
                    (run_start - state->scroll_col) * state->cell_w);
         if ((attr & TERM_ATTR_REVERSE) != 0u) {
@@ -88,7 +175,7 @@ static void draw_terminal_row(term_state_t *state, WORD logical_row,
 
             fill[0] = x;
             fill[1] = row_top;
-            fill[2] = (WORD)(x + length * state->cell_w - 1);
+            fill[2] = (WORD)(x + (run_end - run_start) * state->cell_w - 1);
             fill[3] = (WORD)(row_top + state->row_h - 1);
             vsf_color(vdi_handle, WHITE);
             vr_recfl(vdi_handle, fill);
@@ -96,15 +183,39 @@ static void draw_terminal_row(term_state_t *state, WORD logical_row,
         } else {
             vst_color(vdi_handle, WHITE);
         }
-        v_gtext(vdi_handle, x, text_y, (CONST BYTE *)text);
-        if ((attr & TERM_ATTR_BOLD) != 0u) {
-            v_gtext(vdi_handle, (WORD)(x + 1), text_y,
-                    (CONST BYTE *)text);
+        /* ASCII runs share one v_gtext; every other character is drawn in
+         * its own cell so wider fallback glyphs never shift the grid. */
+        for (; col <= run_end; ++col) {
+            int single = col < run_end && line[col] >= 0x80u;
+
+            if ((col == run_end || single) && length > 0) {
+                text[length] = '\0';
+                draw_terminal_text(
+                    (WORD)(state->work.g_x + TERM_MARGIN +
+                           (text_col - state->scroll_col) * state->cell_w),
+                    text_y, text, bold);
+                length = 0;
+            }
+            if (col == run_end)
+                break;
+            if (single) {
+                char glyph[8];
+
+                glyph[term_cell_text(state, line[col], glyph)] = '\0';
+                draw_terminal_text(
+                    (WORD)(state->work.g_x + TERM_MARGIN +
+                           (col - state->scroll_col) * state->cell_w),
+                    text_y, glyph, bold);
+                continue;
+            }
+            if (length == 0)
+                text_col = col;
+            text[length++] = line[col] != 0u ? (char)line[col] : ' ';
         }
         if ((attr & TERM_ATTR_UNDERLINE) != 0u) {
             WORD underline[4] = {
                 x, (WORD)(text_y + 1),
-                (WORD)(x + length * state->cell_w - 1),
+                (WORD)(x + (run_end - run_start) * state->cell_w - 1),
                 (WORD)(text_y + 1)};
 
             vsl_color(vdi_handle,
@@ -220,8 +331,8 @@ void draw_terminal(term_state_t *state, const GRECT *dirty)
                           cursor.g_y > dirty_y1)) {
                         WORD cursor_xy[4];
                         WORD text_y;
-                        char glyph[2] = {' ', '\0'};
-                        char *line;
+                        char glyph[8] = {' ', '\0'};
+                        term_cell_t *line;
 
                         cursor_xy[0] = cursor.g_x;
                         cursor_xy[1] = cursor.g_y;
@@ -234,7 +345,9 @@ void draw_terminal(term_state_t *state, const GRECT *dirty)
                             line = line_at(state, state->cursor_row);
                             if (state->cursor_col <
                                 line_length(state, state->cursor_row)) {
-                                glyph[0] = line[state->cursor_col];
+                                glyph[term_cell_text(
+                                    state, line[state->cursor_col], glyph)] =
+                                    '\0';
                             }
                         }
                         vst_color(vdi_handle, BLACK);

@@ -3,6 +3,7 @@
 add_executable(test_vdi
     test_vdi.c
     test_vdi_raster.c
+    test_vdi_text.c
     vdi_test_support.c
     vdi_test_host.c
     vdi_reference.c
@@ -19,6 +20,8 @@ add_executable(test_vdi
     ${PROJECT_SOURCE_DIR}/src/vdi/cursor_forms.c
     ${PROJECT_SOURCE_DIR}/src/vdi/fonts.c
     ${PROJECT_SOURCE_DIR}/src/vdi/glyphs.c
+    ${PROJECT_SOURCE_DIR}/src/vdi/text_utf8.c
+    ${PROJECT_SOURCE_DIR}/src/vdi/unifont.c
     ${PROJECT_SOURCE_DIR}/src/vdi/surface.c
     ${PROJECT_SOURCE_DIR}/src/vdi/lines.c
     ${PROJECT_SOURCE_DIR}/src/vdi/fill.c
@@ -47,6 +50,7 @@ target_compile_options(test_vdi
 target_compile_definitions(test_vdi
     PRIVATE
         GEM_BUILD_FONT_DIR="${GEM_RESOURCES_DIR}/fonts"
+        $<$<BOOL:${GEM_UNIFONT}>:GEM_TEST_UNIFONT=1>
 )
 
 set_target_properties(test_vdi PROPERTIES
@@ -59,7 +63,7 @@ target_link_options(test_vdi
         $<$<CONFIG:Debug>:-fsanitize=address,undefined>
 )
 
-target_link_libraries(test_vdi PRIVATE platform_linux m)
+target_link_libraries(test_vdi PRIVATE platform_linux gemtext m)
 
 add_test(NAME test_vdi COMMAND test_vdi)
 set_tests_properties(test_vdi PROPERTIES

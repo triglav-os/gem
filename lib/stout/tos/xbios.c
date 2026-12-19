@@ -173,6 +173,7 @@ void stout_xbios_init(void)
     stout_write_u32(STOUT_KEYTAB_BASE + 0u, STOUT_KEYTAB_UNSHIFT);
     stout_write_u32(STOUT_KEYTAB_BASE + 4u, STOUT_KEYTAB_SHIFT);
     stout_write_u32(STOUT_KEYTAB_BASE + 8u, STOUT_KEYTAB_CAPS);
+    stout_regional_init();
     memset(g_stout.screen_palette, 0, sizeof(g_stout.screen_palette));
     g_stout.screen_palette[0] = 0x0777u;
 }

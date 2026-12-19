@@ -223,7 +223,17 @@ void aes_menu_hide_popups(OBJECT *tree)
     }
 }
 
+static void aes_menu_redraw_tree_body(OBJECT *tree);
+
 void aes_menu_redraw_tree(OBJECT *tree)
+{
+    WORD previous = aes_text_begin(aes_state.menu_owner_app_id);
+
+    aes_menu_redraw_tree_body(tree);
+    aes_text_end(previous);
+}
+
+static void aes_menu_redraw_tree_body(OBJECT *tree)
 {
     WORD bar;
     WORD popup_parent;

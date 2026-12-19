@@ -1,6 +1,7 @@
 /*
- * Verifies DEC VT100 parsing, editing, attributes, character sets and the
- * alternate-screen round trip used by full-screen terminal applications.
+ * Verifies DEC VT100 parsing, editing, attributes, character sets, UTF-8
+ * decoding into Unicode cells and the alternate-screen round trip used by
+ * full-screen terminal applications.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  * Copyright (C) 2026 tomaz stih
@@ -14,7 +15,20 @@
 
 static size_t test_cell_bytes(void)
 {
-    return (size_t)TERM_MAX_LINES * (TERM_MAX_COLS + 1u);
+    return term_grid_bytes();
+}
+
+/* Compares a row's leading cells with ASCII text. */
+static int test_row_is(term_state_t *state, WORD row, WORD col,
+                       const char *text)
+{
+    const term_cell_t *line = line_at(state, row) + col;
+
+    for (size_t i = 0; text[i] != '\0'; ++i) {
+        if (line[i] != (term_cell_t)(unsigned char)text[i])
+            return 0;
+    }
+    return 1;
 }
 
 static size_t test_attr_bytes(void)
@@ -60,7 +74,7 @@ int main(void)
     test_initialize(&state);
 
     test_feed(&state, "abcdef\033[3DXY");
-    assert(memcmp(line_at(&state, 0), "abcXYf", 6u) == 0);
+    assert(test_row_is(&state, 0, 0, "abcXYf"));
 
     test_feed(&state, "\033[2;4HQ");
     assert(line_at(&state, 1)[3] == 'Q');
@@ -71,29 +85,43 @@ int main(void)
     assert(attr_line_at(&state, 1)[5] == 0u);
 
     test_feed(&state, "\033[1;1H\033[2Kabcde\033[1;3H\033[2@XY");
-    assert(memcmp(line_at(&state, 0), "abXYcde", 7u) == 0);
+    assert(test_row_is(&state, 0, 0, "abXYcde"));
     test_feed(&state, "\033[1;3H\033[2P");
-    assert(memcmp(line_at(&state, 0), "abcde", 5u) == 0);
+    assert(test_row_is(&state, 0, 0, "abcde"));
 
     test_feed(&state, "\033[3;1Hsaved\0337\033[6;10HZ\0338!");
-    assert(memcmp(line_at(&state, 2), "saved!", 6u) == 0);
+    assert(test_row_is(&state, 2, 0, "saved!"));
 
+    /* DEC special graphics and UTF-8 box drawing store the same Unicode
+     * cells; drawing picks UTF-8 or an Atari/ASCII form later. */
     test_feed(&state, "\033[4;1H\033(0lqk\033(B");
-    assert(memcmp(line_at(&state, 3), "+-+", 3u) == 0);
+    assert(line_at(&state, 3)[0] == 0x250cu);
+    assert(line_at(&state, 3)[1] == 0x2500u);
+    assert(line_at(&state, 3)[2] == 0x2510u);
 
     test_feed(&state, "\033[5;1H\342\224\214\342\224\200\342\224\220");
-    assert(memcmp(line_at(&state, 4), "+-+", 3u) == 0);
+    assert(line_at(&state, 4)[0] == 0x250cu);
+    assert(line_at(&state, 4)[1] == 0x2500u);
+    assert(line_at(&state, 4)[2] == 0x2510u);
     test_feed(&state, "\033P1$r0m\033\\\033%Gplain");
-    assert(memcmp(line_at(&state, 4) + 3, "plain", 5u) == 0);
+    assert(test_row_is(&state, 4, 3, "plain"));
     test_feed(&state, "\033[6;1H\033[38;2;255;0;0mcolor\033[0m");
-    assert(memcmp(line_at(&state, 5), "color", 5u) == 0);
+    assert(test_row_is(&state, 5, 0, "color"));
 
     test_feed(&state, "\033[1;1Hprimary\033[?1049halt");
     assert(state.alternate_active != 0);
-    assert(memcmp(line_at(&state, 0), "alt", 3u) == 0);
+    assert(test_row_is(&state, 0, 0, "alt"));
     test_feed(&state, "\033[?1049l");
     assert(state.alternate_active == 0);
-    assert(memcmp(line_at(&state, 0), "primary", 7u) == 0);
+    assert(test_row_is(&state, 0, 0, "primary"));
+
+    /* Two-byte, three-byte and four-byte UTF-8 (outside the BMP). */
+    test_feed(&state, "\033[1;1H\303\251\305\276\342\202\254\360\237\230\200x");
+    assert(line_at(&state, 0)[0] == 0x00e9u);
+    assert(line_at(&state, 0)[1] == 0x017eu);
+    assert(line_at(&state, 0)[2] == 0x20acu);
+    assert(line_at(&state, 0)[3] == 0xfffdu);
+    assert(line_at(&state, 0)[4] == 'x');
 
     test_feed(&state, "\033[2J");
     assert(line_length(&state, 0) == 0);

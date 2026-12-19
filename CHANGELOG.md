@@ -6,6 +6,61 @@ Unreleased.
 
 ## Unreleased
 
+- Desktop has an Options menu, always on the bar, with **Network…** and
+  **Regional settings…**. The File menu groups its commands with separators,
+  like the File Manager context menu, and shows the same shortcuts.
+
+- Network settings. The new Network program sets up wired connections (DHCP
+  or a manual IPv4 address, gateway and DNS) and joins open and WPA/WPA3
+  personal Wi-Fi networks, with a masked password prompt. It uses
+  NetworkManager through `nmcli`; passwords reach `nmcli` through a pipe,
+  never its command line. See [network settings](docs/guides/NETWORK.md).
+
+- Atari programs under Stout get the original GEM window frame: a window
+  with a size box but no scroll bars has a visible size box in its own
+  border, instead of the compact frame whose corner the program could paint
+  over. Native programs keep compact frames unless they call the new
+  `gem_frame_style()` (`<gem/frame.h>`).
+
+- Starting Gemscape while it is already running brings the open browser to
+  the front instead of waiting for its profile and reporting a startup
+  failure.
+
+- Alerts no longer cut off text after 79 characters; each of the five lines
+  can hold 79. Hidden (empty) menu titles no longer leave a gap before the
+  next title.
+
+- Regional settings. A new `regional.cfg` (gemconf, under `~/.config/gem/`)
+  selects the keyboard layout, the date/time, number and currency conventions
+  and the time zone. Each is either `system` or one of the presets `us`,
+  `gb`, `de`, `fr`, `it`, `es` and `si`. You can change it with the new
+  Regional program, the `gem-regional` command or a text editor. gemd applies
+  a change within 100 ms. Desktop list dates and the Calculator decimal
+  separator follow the setting, as do DESKTOP.INF `#E` and the Stout TOS
+  `_IDT` cookie unless `desktop.cfg` sets its own date format. See
+  [regional settings](docs/guides/REGIONAL.md).
+
+- Built-in keyboard layouts for both the evdev and Rasta backends: US, UK,
+  German, French, Italian, Spanish and Slovenian. They support AltGr, Caps
+  Lock and dead keys. US input produces the same key codes as before. Stout
+  now fills `Keytbl` from the active layout, provides a cookie jar with
+  `_AKP` and `_IDT`, and reports the real modifier state through `Kbshift`.
+
+- Characters outside the Atari ST set. GNU Unifont 17.0.03 is downloaded once
+  with a pinned checksum and converted to a separate `unifont.ugf` fallback.
+  The Atari ST fonts are unchanged and still draw every character they
+  contain.
+
+- Optional UTF-8 text for applications (`<gem/text.h>`). Standard GEM
+  programs keep the Atari ST character set and behave exactly as before.
+  Desktop, Ted, the Terminal and Regional use UTF-8:
+  - Ted inserts and shows typed Unicode text;
+  - the Terminal shows UTF-8 output and sends UTF-8 input;
+  - the file selector shows and accepts UTF-8 file names.
+
+  Editable AES fields of Atari programs now also accept Atari characters
+  128–255 typed through a layout.
+
 - Application popup menu separators now use the same seven-pixel height as
   the desktop system menu, including their layout and hit-test regions.
 

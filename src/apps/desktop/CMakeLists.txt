@@ -24,7 +24,7 @@ target_include_directories(desktop
         ${PROJECT_SOURCE_DIR}/src/gem
 )
 
-target_link_libraries(desktop PRIVATE gem gemctl gemconf libstout)
+target_link_libraries(desktop PRIVATE gem gemctl gemconf gemregional libstout)
 
 set_target_properties(desktop PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${GEM_APPS_DIR}
@@ -75,7 +75,7 @@ target_include_directories(desktop_hosted
         ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-target_link_libraries(desktop_hosted PRIVATE aes vdi gemctl gemconf libstout)
+target_link_libraries(desktop_hosted PRIVATE aes vdi gemctl gemconf gemregional libstout)
 target_compile_definitions(desktop_hosted PRIVATE GEM_DESKTOP_HOSTED=1)
 
 set_target_properties(desktop_hosted PROPERTIES

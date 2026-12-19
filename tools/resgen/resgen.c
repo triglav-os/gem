@@ -30,6 +30,7 @@ static void print_usage(FILE *stream, const char *program_name)
             "  %s cursors -t 01234567 CUR0.PNG ... CUR7.PNG -o out.rsc\n"
             "  %s icons -o out.rsc [-o out2.rsc] ICON1.PNG [ICON2.PNG ...]\n"
             "  %s bitmaps -o out.rsc [-o out2.rsc] BMP1.PNG [BMP2.PNG ...]\n"
+            "  %s unifont -o unifont.ugf UNIFONT.HEX\n"
             "\n"
             "Cursor mode options:\n"
             "  -t TYPES  selector list, e.g. '01234567' in Atari ST order\n"
@@ -41,7 +42,7 @@ static void print_usage(FILE *stream, const char *program_name)
             "Shared options:\n"
             "  -o FILE   output resource path (repeatable)\n"
             "  -h        show this help text\n",
-            program_name, program_name, program_name);
+            program_name, program_name, program_name, program_name);
 }
 
 static int parse_hotspot(const char *text, WORD *x_out, WORD *y_out)
@@ -421,6 +422,10 @@ int main(int argc, char **argv)
             return 1;
         }
         ok = 1;
+    } else if (strcmp(options.mode_name, "unifont") == 0) {
+        ok = resgen_unifont(argc - 1, argv + 1);
+        if (!ok)
+            print_usage(stderr, options.program_name);
     } else {
         print_usage(stderr, options.program_name);
     }

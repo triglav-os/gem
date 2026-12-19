@@ -42,6 +42,9 @@ typedef struct gem_hid_event {
     uint16_t button;
     uint16_t key;
     uint16_t mod;
+    /* Unicode character produced by a key press under the active layout,
+     * or 0. The low byte of key holds its Atari ST form when one exists. */
+    uint32_t text;
 } gem_hid_event_t;
 
 /*
@@ -61,6 +64,17 @@ void gem_hid_shutdown(void);
  * Returns non-zero when an event was produced, or zero otherwise.
  */
 int gem_hid_poll(gem_hid_event_t *evt);
+
+/*
+ * Selects the national keyboard layout used to translate key presses, by
+ * built-in identifier (see platform/keyboard.h). May be called before or
+ * after gem_hid_init(); the choice survives re-initialization. Returns
+ * non-zero on success; an unknown identifier keeps the current layout.
+ */
+int gem_hid_set_keyboard_layout(const char *layout);
+
+/* Returns the identifier of the active keyboard layout. */
+const char *gem_hid_keyboard_layout(void);
 
 #ifdef __cplusplus
 }

@@ -184,6 +184,27 @@ bitmap dimensions, table/bitmap extents and monotonically increasing glyph
 offsets within each row. Malformed-font cleanup has one owner for the file
 buffer; it no longer frees it twice. Normal bundled fonts still load.
 
+The Unifont fallback `unifont.ugf` is a separate file and is never treated as
+a `.fnt`. When it is loaded, the VDI checks:
+
+- the size, at most 8 MiB, and the magic header;
+- the glyph count, at most 65,536;
+- that the index lies inside the file;
+- that codepoints strictly increase and do not exceed U+10FFFF;
+- that every glyph spans exactly 16 or 32 bytes inside the data area.
+
+The file is validated once, before any glyph is used. If anything fails,
+UTF-8 text falls back to `?`. The build verifies the downloaded archive's
+pinned SHA-256 before `resgen` converts it, and `resgen` rejects malformed
+`.hex` lines and duplicate codepoints.
+
+UTF-8 text from clients is decoded leniently and with bounds:
+
+- a byte that does not start a valid sequence counts as one Atari character;
+- surrogates and overlong forms are rejected;
+- AES field edits insert a whole sequence only when it fits `te_txtlen`;
+- the classic TEDINFO truncation cuts only between characters.
+
 File-selector wildcard matching uses iterative, bounded backtracking rather
 than exponential recursion. Directory scans yield to other connections every
 64 entries, including entries rejected by the filter. Individual filesystem
@@ -202,6 +223,39 @@ transaction; unknown syntactically valid records are stored as bounded hex.
 Independent `libgemconf` read-modify-write transactions are not merged, so
 cooperating modern applications must avoid writing the same component at once.
 
+`regional.cfg` uses the same files and limits. Its values are data:
+
+- unknown presets are ignored;
+- a time zone is accepted only if it consists of the characters
+  `A-Za-z0-9/_+-`;
+- the name must not start with `/` and must not contain `//` or a component
+  that starts with a dot;
+- it must name a regular file under `$TZDIR` or `/usr/share/zoneinfo` that
+  begins with `TZif`.
+
+The Network program changes system network settings only through
+NetworkManager, which authorizes each request (normally with polkit); GEM
+adds no privilege. It runs `nmcli` directly, without a shell, with each value
+as a separate argument and the C locale. The child gets `/dev/null` as input
+and no other inherited descriptors, so the gemd connection is not passed on.
+A request that takes longer than 15 or 60 seconds is killed. Values are
+checked before use: SSIDs (1-32 bytes, no control characters, no leading
+`-`), WPA passphrases (8-63 printable ASCII or 64 hex digits), IPv4
+addresses, prefixes and at most three DNS servers. The Wi-Fi password is
+written to a pipe that `nmcli` reads as `/dev/fd/3`, never placed in argv
+or the environment, and Network and `gemctl_prompt_secret` overwrite their
+copies afterwards.
+
+Gemscape's single-instance handoff uses two application messages. Any GEM
+client of the session can send the raise request; its only effect is that
+Gemscape tops its own window and answers the sender.
+
+gemd exports only `TZ` and the `LC_TIME`, `LC_NUMERIC` and `LC_MONETARY`
+names of installed preset locales to the programs it starts. It never calls
+`setlocale()` on itself, so the server's number parsing is unaffected. The
+system keyboard file is read only for an `XKBLAYOUT` value, which must be a
+built-in layout id.
+
 Copied AES trees also validate offsets, aligned descriptors and nonoverlapping
 regions before relocation. USERDEF callbacks execute in the originating client;
 gemd services nested requests with bounded callback waits. The wire protocol
@@ -217,10 +271,23 @@ security-related checks include:
 
 - `test_vdi`: existing reference drawing/state tests, normal fonts,
   overlong paths, truncated and malformed font metadata and glyph offsets,
-  WORD-limit copy corners and text positions, screen scroll overlap and edges.
+  WORD-limit copy corners and text positions, screen scroll overlap and edges;
+  unchanged Atari text, UTF-8 drawn with the Atari glyph, the Unifont
+  fallback and wide-glyph widths.
 - `test_gem_header`: public header compatibility.
 - `test_gemconf`: XDG precedence, typed reads, entry enumeration, length and
   component validation, removal and atomic user-file persistence.
+- `test_regional`: preset loading, rejected presets, traversal and non-TZif
+  time zones, XKB parsing, formatting and TOS cookie values.
+- `test_network`: nmcli terse parsing and escapes, value validation, and
+  commands run against a recording `nmcli` stand-in. The password must
+  arrive only on descriptor 3 and never in an argument; an unrelated open
+  descriptor must not reach the child; a failed first Wi-Fi connection
+  deletes its new profile.
+- `test_keyboard`, `test_charset`, `test_text_edit`: the US layout gives the
+  same key words as before; other layouts, dead keys and Caps Lock; strict
+  UTF-8 decoding and the Atari ST mapping; whole-character UTF-8 editing that
+  respects the field capacity.
 - `test_gem_rpc`: existing fragmented/malformed traffic, normal proxy output
   buffers, scrap/menu lifecycle, HID modifiers and redraw/button state;
   wrong-source and oversized HID datagrams and invalid client buffer requests.

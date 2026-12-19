@@ -117,4 +117,11 @@ int build_bitmap_rsc(const resgen_options_t *options, uint8_t **bytes_out,
 int write_outputs(const resgen_options_t *options, const void *bytes,
                   size_t count);
 
+/*
+ * Runs "resgen unifont -o OUT.ugf IN.hex": converts a GNU Unifont .hex file
+ * to the VDI fallback format. argv[0] is the mode name. Returns 1 on
+ * success, 0 on a usage, parse or write error.
+ */
+int resgen_unifont(int argc, char **argv);
+
 #endif

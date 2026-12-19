@@ -1,13 +1,58 @@
 /*
  * Implements bounded single-line editing, caret movement and selection.
- * Byte positions match GEM's printable ASCII keyboard interface.
+ * Positions are byte offsets. Atari-mode edits hold one byte per
+ * character; UTF-8 edits (gem/text.h clients) move and delete whole
+ * characters and accept typed codepoints.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  * Copyright (C) 2026 tomaz stih
  */
 
+#include "gemctl_private.h"
+
+#include <gem/charset.h>
 #include <gem/gemctl.h>
 #include <string.h>
+
+size_t gemctl_edit_next(const gemctl_text_edit_t *control, size_t length,
+                        size_t index)
+{
+    if (index >= length)
+        return length;
+    if (control->utf8)
+        return gem_utf8_next(control->text, length, index);
+    return index + 1u;
+}
+
+size_t gemctl_edit_prev(const gemctl_text_edit_t *control, size_t index)
+{
+    if (index == 0u)
+        return 0u;
+    if (control->utf8)
+        return gem_utf8_prev(control->text, index);
+    return index - 1u;
+}
+
+void gemctl_text_edit_set_utf8(gemctl_text_edit_t *control, int enabled)
+{
+    if (control != NULL)
+        control->utf8 = enabled != 0;
+}
+
+void gemctl_text_edit_set_secret(gemctl_text_edit_t *control, int enabled)
+{
+    if (control != NULL)
+        control->secret = enabled != 0;
+}
+
+static int text_insertable(const gemctl_text_edit_t *control, const char *text,
+                           size_t count)
+{
+    for (size_t i = 0; i < count; ++i)
+        if ((unsigned char)text[i] < 32u || (unsigned char)text[i] == 127u)
+            return 0;
+    return !control->utf8 || gem_utf8_valid(text, count);
+}
 
 void gemctl_text_edit_init(gemctl_text_edit_t *control, char *text,
                            size_t capacity)
@@ -78,9 +123,8 @@ gemctl_text_edit_result_t gemctl_text_edit_insert(gemctl_text_edit_t *control,
     if (count >= control->capacity ||
         length - (last - first) >= control->capacity - count)
         return GEMCTL_TEXT_EDIT_IGNORED;
-    for (size_t i = 0; i < count; ++i)
-        if ((unsigned char)text[i] < 32u || (unsigned char)text[i] >= 127u)
-            return GEMCTL_TEXT_EDIT_IGNORED;
+    if (!text_insertable(control, text, count))
+        return GEMCTL_TEXT_EDIT_IGNORED;
     memmove(control->text + first + count, control->text + last,
             length - last + 1);
     memcpy(control->text + first, text, count);
@@ -128,7 +172,7 @@ gemctl_text_edit_result_t gemctl_text_edit_key_mod(gemctl_text_edit_t *control,
             if (!extend && first != last)
                 target = first;
             else if (target > 0) {
-                --target;
+                target = gemctl_edit_prev(control, target);
                 if (ctrl)
                     while (target > 0 && control->text[target - 1u] != '/')
                         --target;
@@ -138,7 +182,7 @@ gemctl_text_edit_result_t gemctl_text_edit_key_mod(gemctl_text_edit_t *control,
             if (!extend && first != last)
                 target = last;
             else if (target < length) {
-                ++target;
+                target = gemctl_edit_next(control, length, target);
                 if (ctrl)
                     while (target < length && control->text[target] != '/')
                         ++target;
@@ -151,17 +195,28 @@ gemctl_text_edit_result_t gemctl_text_edit_key_mod(gemctl_text_edit_t *control,
         scan == 76u) {
         if (first == last) {
             if (scan == 76u && last < length)
-                ++last;
+                last = gemctl_edit_next(control, length, last);
             else if (scan != 76u && first > 0)
-                --first;
+                first = gemctl_edit_prev(control, first);
         }
         memmove(control->text + first, control->text + last,
                 length - last + 1u);
         gemctl_text_edit_position(control, first, 0);
         return GEMCTL_TEXT_EDIT_CHANGED;
     }
-    if (ctrl || (modifiers & K_ALT) || ascii < 32u || ascii >= 127u)
+    if (ctrl || (modifiers & K_ALT) || ascii < 32u || ascii == 127u)
         return GEMCTL_TEXT_EDIT_IGNORED;
+    if (ascii >= 128u) {
+        /* A layout's Atari ST character, stored as such or as UTF-8. */
+        if (control->utf8)
+            return gemctl_text_edit_codepoint(
+                control, gem_charset_atari_to_unicode((unsigned char)ascii));
+        else {
+            char byte[2] = {(char)ascii, '\0'};
+
+            return gemctl_text_edit_insert(control, byte);
+        }
+    }
     if (length - (last - first) + 1u >= control->capacity)
         return GEMCTL_TEXT_EDIT_IGNORED;
     memmove(control->text + first + 1u, control->text + last,
@@ -175,4 +230,26 @@ gemctl_text_edit_result_t gemctl_text_edit_key(gemctl_text_edit_t *control,
                                                uint16_t key)
 {
     return gemctl_text_edit_key_mod(control, key, 0);
+}
+
+gemctl_text_edit_result_t
+gemctl_text_edit_codepoint(gemctl_text_edit_t *control, uint32_t codepoint)
+{
+    char text[GEM_UTF8_MAX + 1u];
+    size_t count;
+
+    if (control == NULL || codepoint < 32u || codepoint == 127u)
+        return GEMCTL_TEXT_EDIT_IGNORED;
+    if (control->utf8) {
+        count = gem_utf8_encode(codepoint, text);
+    } else {
+        text[0] = codepoint < 128u
+                      ? (char)codepoint
+                      : (char)gem_charset_unicode_to_atari(codepoint);
+        count = text[0] != '\0' ? 1u : 0u;
+    }
+    if (count == 0u)
+        return GEMCTL_TEXT_EDIT_IGNORED;
+    text[count] = '\0';
+    return gemctl_text_edit_insert(control, text);
 }

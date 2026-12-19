@@ -110,8 +110,10 @@ static void aes_alert_split_items(const char *text,
 static int aes_parse_alert(const char *str, WORD defbtn, aes_alert_t *alert)
 {
     char icon_text[AES_ALERT_TEXT_LEN];
-    char line_text[AES_ALERT_TEXT_LEN];
-    char button_text[AES_ALERT_TEXT_LEN];
+    /* A group holds all of its lines or buttons and their separators; the
+     * per-item limit applies only after the group is split. */
+    char line_text[AES_ALERT_MAX_LINES * AES_ALERT_TEXT_LEN];
+    char button_text[AES_ALERT_MAX_BUTTONS * AES_ALERT_TEXT_LEN];
     const char *cursor = str;
 
     if (alert == NULL) {

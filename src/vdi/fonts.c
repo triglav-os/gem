@@ -51,6 +51,13 @@ static uint32_t read_le32(const uint8_t *bytes)
            ((uint32_t)vdi_font_read_le16(bytes + 2) << 16);
 }
 
+static const char *font_dir(void);
+
+const char *vdi_font_dir(void)
+{
+    return font_dir();
+}
+
 static const char *font_dir(void)
 {
     static char path[4096];

@@ -9,6 +9,8 @@
 
 #include "stout.h"
 
+#include "gem/frame.h"
+
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -412,6 +414,18 @@ void stout_stop_with_code(int code)
     m68k_end_timeslice();
 }
 
+/* Registers the guest with the AES once. Atari programs may fill their
+ * whole work area, so they get original GEM frames with a visible size box
+ * (gem/frame.h) instead of the compact frame drawn over the corner. */
+static void stout_appl_init(void)
+{
+    if (g_stout.app_id > 0)
+        return;
+    g_stout.app_id = appl_init();
+    if (g_stout.app_id > 0)
+        (void)gem_frame_style(GEM_FRAME_CLASSIC);
+}
+
 static int stout_console_message(WORD message[8])
 {
     return g_stout.app_id > 0 && appl_read(g_stout.app_id, 8, message) != 0;
@@ -444,8 +458,7 @@ int stout_console_open(void)
 {
     WORD message[8];
 
-    if (g_stout.app_id <= 0)
-        g_stout.app_id = appl_init();
+    stout_appl_init();
     if (g_stout.app_id <= 0)
         return 0;
     stout_ensure_terminal();
@@ -1087,8 +1100,7 @@ static int stout_handle_aes(void)
 
     switch (opcode) {
         case 10:
-            if (g_stout.app_id <= 0)
-                g_stout.app_id = appl_init();
+            stout_appl_init();
             if (stout_valid_range(pb.global, 30u)) {
                 stout_write_u16(pb.global + 0u, 0x0140u);
                 stout_write_u16(pb.global + 2u, 0xffffu);

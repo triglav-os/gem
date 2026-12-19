@@ -418,6 +418,7 @@ WORD calc_map_key(WORD key_code)
         case '9':
             return calc_digit_9;
         case '.':
+        case ',':
             return calc_point;
         case '+':
             return calc_plus;

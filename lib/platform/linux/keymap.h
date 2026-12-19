@@ -1,7 +1,7 @@
 /*
- * Declares the evdev-to-GEM key translation shared by the Linux input
- * backend: modifier bits in the GEM layout, and the scan code and ASCII
- * lookups for a key code under a given modifier state.
+ * Declares the evdev-to-USB key code mapping used by the Linux input
+ * backend. GEM reports USB HID usages as scan codes; national characters
+ * are produced afterwards by the shared keyboard layouts.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  * Copyright (C) 2026 tomaz stih
@@ -12,18 +12,10 @@
 
 #include <stdint.h>
 
-enum {
-    gem_mod_rshift = 0x0001,
-    gem_mod_lshift = 0x0002,
-    gem_mod_ctrl = 0x0004,
-    gem_mod_alt = 0x0008
-};
-
-/* GEM modifier bit for a modifier key code, or 0 for other keys. */
-uint16_t modifier_for_key(uint16_t code);
-/* USB HID scan code for an evdev key code, or 0 when unmapped. */
+/*
+ * USB HID usage for an evdev key code. Codes without a standard usage keep
+ * their low byte, as earlier releases reported them.
+ */
 uint8_t usb_scan_for_key(uint16_t code);
-/* ASCII for an evdev key code under the given modifiers and caps lock. */
-uint8_t ascii_for_key(uint16_t code, uint16_t modifiers, int caps_lock);
 
 #endif

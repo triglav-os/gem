@@ -7,6 +7,8 @@
  */
 
 #include "gem_protocol.h"
+#include "gem/frame.h"
+#include "gem/text.h"
 
 #include <string.h>
 
@@ -217,4 +219,27 @@ WORD fsel_options(UWORD options, WORD setit)
         return 0;
     }
     return (WORD)status;
+}
+
+WORD gem_text_mode(WORD mode)
+{
+    gem_rpc_text_mode_req_t req = {mode};
+    int32_t status = GEM_TEXT_ATARI;
+
+    /* A server without the extension rejects the opcode (status -1). */
+    if (!gem_rpc_call(GEM_RPC_TEXT_MODE, &req, sizeof(req), &status, NULL, 0u))
+        return GEM_TEXT_ATARI;
+    return status == GEM_TEXT_UTF8 ? GEM_TEXT_UTF8 : GEM_TEXT_ATARI;
+}
+
+WORD gem_frame_style(WORD style)
+{
+    gem_rpc_frame_style_req_t req = {style};
+    int32_t status = GEM_FRAME_COMPACT;
+
+    /* A server without the extension rejects the opcode (status -1). */
+    if (!gem_rpc_call(GEM_RPC_FRAME_STYLE, &req, sizeof(req), &status, NULL,
+                      0u))
+        return GEM_FRAME_COMPACT;
+    return status == GEM_FRAME_CLASSIC ? GEM_FRAME_CLASSIC : GEM_FRAME_COMPACT;
 }

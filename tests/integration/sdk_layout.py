@@ -34,7 +34,7 @@ with (stage/'build.log').open('w') as log:
     libraries = {'lib' + name + '.so' for name in ('gem', 'aes', 'vdi', 'platform_linux', 'fat12', 'msa')}
     if backend == 'rasta':
         libraries.add('librasta.so')
-    assert {p.name for p in (sdk/'lib').iterdir()} == libraries | {'libgemconf.a', 'libgemctl.a', 'pkgconfig'}
+    assert {p.name for p in (sdk/'lib').iterdir()} == libraries | {'libgemconf.a', 'libgemctl.a', 'libgemregional.a', 'libgemtext.a', 'pkgconfig'}
     assert {p.name for p in (sdk/'bin').iterdir()} == {'resgen'}
     assert {p.name for p in (sdk/'include').iterdir()} == {'gem.h', 'gem', 'platform', 'fat12', 'msa'}
     assert not list(sdk.rglob('*.msa')) and not list(sdk.rglob('*.st'))

@@ -453,6 +453,20 @@ int32_t gemd_dispatch(gemd_session_t *session, const gem_rpc_header_t *header,
             *response_size = sizeof(*rsp);
         } break;
 
+        case GEM_RPC_TEXT_MODE: {
+            const gem_rpc_text_mode_req_t *req =
+                (const gem_rpc_text_mode_req_t *)payload;
+
+            status = gem_text_mode(req->mode);
+        } break;
+
+        case GEM_RPC_FRAME_STYLE: {
+            const gem_rpc_frame_style_req_t *req =
+                (const gem_rpc_frame_style_req_t *)payload;
+
+            status = gem_frame_style(req->style);
+        } break;
+
         case GEM_RPC_FSEL_OPTIONS: {
             const gem_rpc_fsel_options_req_t *req =
                 (const gem_rpc_fsel_options_req_t *)payload;

@@ -7,6 +7,7 @@
  */
 
 #include "desktop_inf.h"
+#include "aes_internal.h"
 
 #include "gem/gemconf.h"
 
@@ -200,12 +201,22 @@ static void desktop_inf_read_preferences(const gemconf_t *config,
     p->confirm_overwrite =
         gemconf_get_bool(config, "desktop", "confirm_overwrite", 1);
     p->menu_click = gemconf_get_bool(config, "desktop", "menu_click", 0);
-    p->month_day_date =
-        strcmp(gemconf_get(config, "desktop", "date_format", "month_day"),
-               "day_month") != 0;
-    p->twelve_hour_time =
-        strcmp(gemconf_get(config, "desktop", "time_format", "twelve_hour"),
-               "twenty_four_hour") != 0;
+    /* Explicit Desktop choices win; otherwise follow regional.cfg. */
+    {
+        const gem_regional_t *regional = aes_regional_settings();
+        int month_first = gem_regional_month_first(regional);
+        int twelve_hour = gem_regional_twelve_hour(regional);
+
+        p->month_day_date =
+            strcmp(gemconf_get(config, "desktop", "date_format",
+                               month_first == 0 ? "day_month" : "month_day"),
+                   "day_month") != 0;
+        p->twelve_hour_time =
+            strcmp(gemconf_get(config, "desktop", "time_format",
+                               twelve_hour == 0 ? "twenty_four_hour"
+                                                : "twelve_hour"),
+                   "twenty_four_hour") != 0;
+    }
     p->sound = gemconf_get_bool(config, "desktop", "sound", 1);
     p->reserved_second = (unsigned char)desktop_inf_number(
         config, "desktop", "environment_reserved_second", 0, 0, 255);

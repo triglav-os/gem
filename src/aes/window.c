@@ -472,6 +472,8 @@ WORD wind_calc(WORD type, UWORD kind, WORD inx, WORD iny, WORD inw, WORD inh,
 
     memset(&temp_window, 0, sizeof(temp_window));
     temp_window.kind = kind;
+    /* The caller's gem/frame.h style decides the SIZER-only borders. */
+    temp_window.owner = aes_state.current_app_id;
     aes_set_rect(&temp_window.outer, inx, iny, inw, inh);
     aes_compute_work(&temp_window);
     left_border = (WORD)(temp_window.work.g_x - temp_window.outer.g_x);

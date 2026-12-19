@@ -477,16 +477,32 @@ void desktop_install_trash_icon(void)
     ++g_desktop.icon_count;
 }
 
-int desktop_launcher_program(WORD launcher, char *program, size_t size)
+int desktop_find_program(const char *app, char *program, size_t size)
 {
-    const char *app = launcher == 2 ? "gemscape" : "terminal";
     char relative[64];
 
-    if (launcher < 2 || launcher > 3 || program == NULL)
+    if (app == NULL || program == NULL)
         return 0;
     snprintf(relative, sizeof(relative), "bin/apps/%s", app);
     return gem_os_find_executable(app, program, size) ||
            gem_os_find_file(relative, program, size);
+}
+
+int desktop_launcher_program(WORD launcher, char *program, size_t size)
+{
+    if (launcher < 2 || launcher > 3)
+        return 0;
+    return desktop_find_program(launcher == 2 ? "gemscape" : "terminal",
+                                program, size);
+}
+
+int desktop_run_program(const char *app)
+{
+    char program[GEM_OS_PATH_MAX];
+    char tail[2] = {0};
+
+    return desktop_find_program(app, program, sizeof(program)) &&
+           shel_write(1, 1, 0, program, tail) != 0;
 }
 
 /* Launcher artwork from the icon directory, else the standard icon. */

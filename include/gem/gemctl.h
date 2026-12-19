@@ -21,6 +21,10 @@ typedef struct gemctl_text_edit {
     size_t capacity;
     uint8_t active;
     uint8_t replace_pending;
+    /* Nonzero for UTF-8 text (gemctl_text_edit_set_utf8); 0 is Atari ST. */
+    uint8_t utf8;
+    /* Nonzero to draw every character as '*' (gemctl_text_edit_set_secret). */
+    uint8_t secret;
     size_t cursor;
     size_t anchor;
     size_t offset;
@@ -42,6 +46,14 @@ void gemctl_text_edit_focus(gemctl_text_edit_t *control, int replace);
 void gemctl_text_edit_blur(gemctl_text_edit_t *control);
 /* Returns nonzero while the text edit owns keyboard focus. */
 int gemctl_text_edit_active(const gemctl_text_edit_t *control);
+/* Selects UTF-8 (nonzero) or Atari ST (0, the default) text. */
+void gemctl_text_edit_set_utf8(gemctl_text_edit_t *control, int enabled);
+/* Draws each character as '*' when enabled, for passwords. */
+void gemctl_text_edit_set_secret(gemctl_text_edit_t *control, int enabled);
+/* Inserts one typed Unicode character, e.g. from GEM_MSG_TEXT. An Atari
+ * edit stores its Atari ST byte and ignores characters the set lacks. */
+gemctl_text_edit_result_t
+gemctl_text_edit_codepoint(gemctl_text_edit_t *control, uint32_t codepoint);
 /* Applies one GEM key and reports whether text or edit state changed. */
 gemctl_text_edit_result_t gemctl_text_edit_key(gemctl_text_edit_t *control,
                                                uint16_t key);
@@ -50,7 +62,7 @@ gemctl_text_edit_result_t gemctl_text_edit_key(gemctl_text_edit_t *control,
 gemctl_text_edit_result_t gemctl_text_edit_key_mod(gemctl_text_edit_t *control,
                                                    uint16_t key,
                                                    uint16_t modifiers);
-/* Places or extends the caret at a byte position in the ASCII edit buffer. */
+/* Places or extends the caret at a byte position in the edit buffer. */
 void gemctl_text_edit_position(gemctl_text_edit_t *control, size_t position,
                                int extend);
 /* Replaces the selection with printable single-line text if it fits entirely.
@@ -105,5 +117,9 @@ void gemctl_dialog_draw(WORD handle, VDI_HANDLE vdi, OBJECT *tree,
  */
 int gemctl_prompt(WORD parent, VDI_HANDLE vdi, const char *title,
                   const char *label, char *text, size_t capacity);
+/* Like gemctl_prompt, but draws the text as '*' and clears its working
+ * copy afterwards; for passwords. */
+int gemctl_prompt_secret(WORD parent, VDI_HANDLE vdi, const char *title,
+                         const char *label, char *text, size_t capacity);
 
 #endif

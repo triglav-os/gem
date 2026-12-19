@@ -31,9 +31,11 @@ int aes_window_has_hscroll(const aes_window_t *window)
 
 int aes_window_has_compact_sizer(const aes_window_t *window)
 {
+    /* gem/frame.h classic applications keep the original GEM size box. */
     return window != NULL && (window->kind & SIZER) != 0u &&
            aes_window_has_vscroll(window) == 0 &&
-           aes_window_has_hscroll(window) == 0;
+           aes_window_has_hscroll(window) == 0 &&
+           aes_frame_style_of(window->owner) != GEM_FRAME_CLASSIC;
 }
 
 WORD aes_window_scroll_span(const aes_window_t *window)

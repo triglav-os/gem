@@ -7,14 +7,31 @@
  * Copyright (C) 2026 tomaz stih
  */
 
+#define _POSIX_C_SOURCE 200809L
+
 #include "desktop.h"
+
+#include "gem/regional.h"
 
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
+
+static gem_regional_t g_desktop_regional;
+static int g_desktop_regional_ready;
+
+void desktop_regional_reload(void)
+{
+    (void)gem_regional_load(&g_desktop_regional);
+    /* A running Desktop follows a new time zone without a restart. */
+    (void)gem_regional_apply_environment(&g_desktop_regional);
+    g_desktop_regional_ready = 1;
+}
 
 enum {
-    DESKTOP_LIST_DATE_W = 88,
+    /* Room for the longest regional date, "dd. mm. yyyy". */
+    DESKTOP_LIST_DATE_W = 104,
     DESKTOP_LIST_SIZE_W = 72,
     DESKTOP_LIST_TYPE_W = 64,
     DESKTOP_LIST_TEXT_PAD = 8,
@@ -83,9 +100,16 @@ static void desktop_browser_list_date(const desktop_browser_entry_t *entry,
         return;
     }
 
-    if (gem_os_format_timestamp(entry->mtime, "%Y-%m-%d", text,
-                                text_size) == 0) {
-        text[0] = '\0';
+    {
+        time_t value = (time_t)entry->mtime;
+        struct tm local;
+
+        if (!g_desktop_regional_ready)
+            desktop_regional_reload();
+        if (localtime_r(&value, &local) == NULL ||
+            gem_regional_format_date(&g_desktop_regional, &local, text,
+                                     text_size) == 0u)
+            text[0] = '\0';
     }
 }
 

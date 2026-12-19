@@ -1,6 +1,6 @@
 # Proposed work
 
-Updated 2026-11-14. These are follow-up proposals, not claims that untested GEM
+Updated 2026-12-19. These are follow-up proposals, not claims that untested GEM
 behavior is implemented. See the [audit](../tests/SECURITY_AUDIT.md) and
 [latest execution report](../tests/LATEST.md) for measured results.
 
@@ -16,9 +16,19 @@ behavior is implemented. See the [audit](../tests/SECURITY_AUDIT.md) and
 - Replace the temporary Files, Gemscape and Terminal desktop launcher artwork
   with reviewed icons. Ordered file associations and default PDF/Ted launches
   now have direct/proxy acceptance coverage.
-- Extend Ted with a shared system clipboard, Unicode font/input support and
-  multi-level undo if required; the current small editor keeps its clipboard
-  local, preserves UTF-8 bytes and supports one undo/redo snapshot.
+- Extend Ted with a shared system clipboard and multi-level undo if required;
+  the current small editor keeps its clipboard local and supports one
+  undo/redo snapshot. Unicode input and Unifont display are implemented
+  ([regional settings](../guides/REGIONAL.md)); double-width cells for wide
+  glyphs are not.
+- Regional follow-ups: more built-in keyboard layouts (Nordic, Czech, Polish,
+  Portuguese, Swiss); combining-mark rendering; supplementary-plane fallback
+  glyphs; live `Keytbl`/cookie refresh for a running Stout; a direct/proxy UAT
+  scenario that types a dead-key sequence and checks the drawn glyph; artwork
+  for the Regional program icon.
+- Network follow-ups ([network settings](../guides/NETWORK.md)): hidden and
+  enterprise (802.1X) Wi-Fi, IPv6, a non-blocking window while NetworkManager
+  works, a UAT scenario against a scripted `nmcli`, and program icon artwork.
 - Reduce the remaining Clang analyzer diagnostics to small reproductions.
   Track bitmap ownership explicitly if integer-valued GEM pointer fields keep
   confusing analysis; preserve the public BITBLK representation.

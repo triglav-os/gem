@@ -213,6 +213,15 @@ static void ted_menu(ted_state_t *s)
     menu_click(1, 1);
     menu_bar(s->menu, 1);
 }
+/* Documents are UTF-8; typed characters are stored as UTF-8. */
+static void ted_insert_codepoint(ted_state_t *s, uint32_t codepoint)
+{
+    char encoded[GEM_UTF8_MAX];
+    size_t count = gem_utf8_encode(codepoint, encoded);
+
+    if (count != 0u && !ted_document_insert(&s->doc, encoded, count))
+        form_alert(1, "[1][ Text exceeds the 1 MiB limit. ][ OK ]");
+}
 static void ted_key(ted_state_t *s, WORD key, WORD mods)
 {
     unsigned scan = ((unsigned)key >> 8) & 255, ascii = key & 255;
@@ -270,11 +279,9 @@ static void ted_key(ted_state_t *s, WORD key, WORD mods)
                                 s->crlf ? 2 : 1);
         else if (scan == 43)
             ted_document_insert(&s->doc, "\t", 1);
-        else if (ascii >= 32 && ascii < 127) {
-            char c = (char)ascii;
-            if (!ted_document_insert(&s->doc, &c, 1))
-                form_alert(1, "[1][ Text exceeds the 1 MiB limit. ][ OK ]");
-        }
+        else if (ascii >= 32 && ascii != 127)
+            ted_insert_codepoint(
+                s, gem_charset_atari_to_unicode((unsigned char)ascii));
         return;
     }
     s->doc.cursor = pos;
@@ -288,6 +295,7 @@ int main(int argc, char **argv)
     if (appl_init() < 0 || !ted_document_init(&s.doc))
         return 1;
     s.vdi = graf_handle(&cw, &ch, &bw, &bh);
+    s.utf8 = gem_text_mode(GEM_TEXT_UTF8) == GEM_TEXT_UTF8;
     s.char_h = ch;
     s.box_h = bh;
     s.cw = 8;
@@ -329,7 +337,11 @@ int main(int argc, char **argv)
         if (event & MU_MESAG) {
             if (msg[0] == AP_TERM)
                 ted_action(&s, act_quit);
-            else if (msg[0] == MN_SELECTED) {
+            else if (msg[0] == GEM_MSG_TEXT) {
+                ted_insert_codepoint(&s, GEM_TEXT_CODEPOINT(msg));
+                ted_follow(&s);
+                redraw = 1;
+            } else if (msg[0] == MN_SELECTED) {
                 ted_action(&s, msg[4]);
                 menu_tnormal(s.menu, msg[3], 1);
                 redraw = 1;

@@ -33,9 +33,10 @@ STATE = SESSION / 'state.json'
 BUNDLED_APPS = (
     'desktop', 'calc', 'clock', 'terminal', 'gemscape', 'gemread', 'ted', 'stout'
 )
+# Network and Regional are settings programs, not started in the session.
 SOURCE_BUNDLED_APPS = {
     'desktop', 'calculator', 'clock', 'terminal', 'gemscape', 'gemread',
-    'stout', 'ted'
+    'network', 'regional', 'stout', 'ted'
 }
 SAMPLE_APPS = ('maestro',)
 # Keep Stout last in the interaction run so its guest window is exposed for

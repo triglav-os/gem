@@ -7,6 +7,7 @@
  * Copyright (C) 2026 tomaz stih
  */
 #include <gem/gemctl.h>
+#include <gem/text.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -97,8 +98,18 @@ void gemctl_dialog_draw(WORD handle, VDI_HANDLE vdi, OBJECT *tree,
     wind_update(END_UPDATE);
 }
 
-int gemctl_prompt(WORD parent, VDI_HANDLE vdi, const char *title,
-                  const char *label, char *text, size_t capacity)
+/* Overwrites a buffer in a way the compiler may not drop as a dead store. */
+static void gemctl_wipe(char *buffer, size_t size)
+{
+    volatile char *cursor = buffer;
+
+    while (size-- > 0u)
+        *cursor++ = '\0';
+}
+
+static int gemctl_prompt_run(WORD parent, VDI_HANDLE vdi, const char *title,
+                             const char *label, char *text, size_t capacity,
+                             int secret)
 {
     OBJECT tree[5] = {
         {NIL, 1, 4, G_BOX, NONE, NORMAL, 0x00001170L, 0, 0, 480, 132},
@@ -122,6 +133,9 @@ int gemctl_prompt(WORD parent, VDI_HANDLE vdi, const char *title,
         return 0;
     gemctl_text_edit_init(&edit, draft,
                           capacity < sizeof(draft) ? capacity : sizeof(draft));
+    gemctl_text_edit_set_utf8(&edit,
+                              gem_text_mode(GEM_TEXT_QUERY) == GEM_TEXT_UTF8);
+    gemctl_text_edit_set_secret(&edit, secret);
     gemctl_text_edit_focus(&edit, 1);
     int accepted = 0;
     for (;;) {
@@ -130,6 +144,10 @@ int gemctl_prompt(WORD parent, VDI_HANDLE vdi, const char *title,
         WORD event = evnt_multi(MU_BUTTON | MU_KEYBD | MU_MESAG, 1, 1, 1, 0, 0,
                                 0, 0, 0, 0, 0, 0, 0, 0, msg, 0, 0, &mx, &my,
                                 &buttons, &modifiers, &key, &clicks);
+        if ((event & MU_MESAG) && msg[0] == GEM_MSG_TEXT) {
+            (void)gemctl_text_edit_codepoint(&edit, GEM_TEXT_CODEPOINT(msg));
+            continue;
+        }
         if (!event || ((event & MU_MESAG) &&
                        gemctl_dialog_message(handle, msg, &work) < 0))
             break;
@@ -160,5 +178,19 @@ int gemctl_prompt(WORD parent, VDI_HANDLE vdi, const char *title,
     wind_delete(handle);
     if (accepted)
         snprintf(text, capacity, "%s", draft);
+    if (secret)
+        gemctl_wipe(draft, sizeof(draft));
     return accepted;
+}
+
+int gemctl_prompt(WORD parent, VDI_HANDLE vdi, const char *title,
+                  const char *label, char *text, size_t capacity)
+{
+    return gemctl_prompt_run(parent, vdi, title, label, text, capacity, 0);
+}
+
+int gemctl_prompt_secret(WORD parent, VDI_HANDLE vdi, const char *title,
+                         const char *label, char *text, size_t capacity)
+{
+    return gemctl_prompt_run(parent, vdi, title, label, text, capacity, 1);
 }

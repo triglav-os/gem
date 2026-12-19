@@ -10,6 +10,7 @@
 #ifndef GEM_PRIVATE_VDI_H
 #define GEM_PRIVATE_VDI_H
 
+#include "gem/charset.h"
 #include "gem/vdi.h"
 
 #include "platform/raster.h"
@@ -84,6 +85,31 @@ WORD vdi_font_first_ade(void);
 WORD vdi_font_last_ade(void);
 WORD vdi_char_cell_width(char ch);
 WORD vdi_string_width(const char *string);
+/*
+ * Text encoding of the drawing application (GEM_CHARSET_ATARI unless a
+ * resolver or a pushed override selects GEM_CHARSET_UTF8).
+ */
+WORD vdi_text_encoding(void);
+/* Installs the AES callback that reports the current client's encoding. */
+void vdi_set_text_encoding_resolver(WORD (*resolver)(void));
+/* Forces an encoding (or -1 for none); returns the previous override. */
+WORD vdi_push_text_encoding(WORD encoding);
+/* Restores an override returned by vdi_push_text_encoding. */
+void vdi_pop_text_encoding(WORD previous);
+/* Advance width of one Unicode codepoint in the current font. */
+WORD vdi_codepoint_width(uint32_t codepoint);
+/* Draws one codepoint with its top-left corner at x,y. */
+void vdi_draw_codepoint(WORD x, WORD y, uint32_t codepoint, WORD color);
+/* Width of NUL-terminated UTF-8 text, decoded leniently. */
+WORD vdi_utf8_string_width(const char *string);
+/*
+ * Width of the character at text (length bytes readable) in the current
+ * encoding; stores its byte length in used.
+ */
+WORD vdi_text_char_width(const char *text, size_t length, size_t *used);
+/* Draws UTF-8 text from top-left x,y; thicken overstrikes one pixel. */
+void vdi_draw_utf8_text(WORD x, WORD y, const char *text, WORD color,
+                        int thicken);
 WORD vdi_text_background_mode(void);
 WORD vdi_write_mode(void);
 void vdi_pump_events(void);

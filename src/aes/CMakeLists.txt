@@ -2,6 +2,9 @@ add_library(aes SHARED
     system_menu.c
     alert_icons.c
     aes_core.c
+    aes_frame.c
+    aes_regional.c
+    aes_text.c
     aes_shel.c
     desktop_inf_codec.c
     desktop_inf_config.c
@@ -40,7 +43,7 @@ target_include_directories(aes
         ${PROJECT_SOURCE_DIR}/include
 )
 
-target_link_libraries(aes PUBLIC vdi gemctl PRIVATE gemconf)
+target_link_libraries(aes PUBLIC vdi gemctl PRIVATE gemconf gemregional gemtext)
 
 target_compile_features(aes PUBLIC c_std_11)
 

@@ -216,6 +216,10 @@ void aes_menu_prepare_tree(OBJECT *tree)
                 if (rendered_width > 0) {
                     title_width = (WORD)(rendered_width + 4);
                 }
+            } else if (text != NULL) {
+                /* An empty title is hidden; character scaling above must
+                 * not leave it a one-cell gap before the next title. */
+                title_width = 0;
             }
 
             tree[title].ob_x = title_x;

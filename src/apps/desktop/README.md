@@ -13,7 +13,10 @@ the desktop. Build and directory rules are linked from
 
 Desktop menus expose implemented actions only: Desk lists open file-manager
 windows, File has Open, Delete, Restore, Empty Trash, Rename, Cut, Copy, Paste,
-New Folder, text/Markdown/HTML/CSV creation, Select All and Add to Desktop.
+New Folder, text/Markdown/HTML/CSV creation, Select All and Add to Desktop,
+in the same separated groups and with the same shortcuts as the File Manager
+context menu. Options stays on the bare desktop and opens the Network and
+Regional settings programs.
 Add to Desktop saves the selected folders, disk images, programs and documents
 as `[locations]` entries; program and document icons use the normal icon
 lookup and open as they do in File Manager. Arrange switches

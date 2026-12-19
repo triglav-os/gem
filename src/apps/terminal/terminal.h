@@ -27,6 +27,9 @@ enum {
     TERM_INITIAL_COLS = 80
 };
 
+/* One grid cell: a Basic Multilingual Plane codepoint, 0 for empty. */
+typedef uint16_t term_cell_t;
+
 enum {
     TERM_ATTR_BOLD = 1,
     TERM_ATTR_UNDERLINE = 2,
@@ -110,17 +113,19 @@ typedef struct term_state {
     WORD primary_active_charset;
     WORD screen_dirty;
     unsigned char current_attr;
-    unsigned char last_printed;
+    term_cell_t last_printed;
+    /* Nonzero when gemd draws UTF-8 for the Terminal (gem/text.h). */
+    WORD utf8_text;
     WORD utf8_remaining;
     uint32_t utf8_codepoint;
     unsigned char tab_stops[TERM_MAX_COLS];
     GRECT work;
     gem_os_pty_t pty;
-    char *cells;
+    term_cell_t *cells;
     unsigned char *attrs;
-    char *primary_cells;
+    term_cell_t *primary_cells;
     unsigned char *primary_attrs;
-    char *alternate_cells;
+    term_cell_t *alternate_cells;
     unsigned char *alternate_attrs;
 } term_state_t;
 
@@ -137,7 +142,15 @@ void draw_terminal(term_state_t *state, const GRECT *dirty);
 /* Scroll so the newest row is visible. */
 void follow_bottom(term_state_t *state);
 /* Pointer to the cells of a scrollback row. */
-char *line_at(term_state_t *state, WORD row);
+term_cell_t *line_at(term_state_t *state, WORD row);
+/* Bytes needed for one cell grid of TERM_MAX_LINES rows. */
+size_t term_grid_bytes(void);
+/*
+ * Encodes a cell for drawing into out (at least 4 bytes): UTF-8 when
+ * utf8_text is set, else its Atari ST byte or an ASCII approximation.
+ * Returns the byte count.
+ */
+size_t term_cell_text(const term_state_t *state, term_cell_t cell, char *out);
 /* Pointer to the attributes of a scrollback row. */
 unsigned char *attr_line_at(term_state_t *state, WORD row);
 /* Visible content length of a row, including attributed blank cells. */

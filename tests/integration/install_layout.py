@@ -44,7 +44,8 @@ cache = dict(re.findall(r'^([A-Za-z0-9_]+):[^=\n]+=(.*)$',
 libdir, bindir, datadir = (cache['CMAKE_INSTALL_' + name] for name in ('LIBDIR', 'BINDIR', 'DATADIR'))
 datadir = datadir or cache['CMAKE_INSTALL_DATAROOTDIR']
 assert not Path(libdir).is_absolute() and not Path(bindir).is_absolute()
-programs = {'gemd', 'desktop', 'terminal', 'calc', 'clock', 'stout', 'gemread', 'gemscape', 'rasta', 'ted'}
+programs = {'gemd', 'desktop', 'terminal', 'calc', 'clock', 'stout', 'gemread', 'gemscape', 'rasta', 'ted',
+            'regional', 'gem-regional', 'network'}
 libraries = {'lib' + name + '.so' for name in ('gem', 'aes', 'vdi', 'platform_linux', 'rasta', 'fat12', 'msa', 'prg')}
 if cache['GEM_PLATFORM'] == 'linux':
     programs.remove('rasta')
@@ -59,6 +60,9 @@ assert {p.name for p in (relocated/libdir).iterdir()} == libraries | {'gem'}
 assert {p.relative_to(relocated).parts[0] for p in relocated.iterdir()} == {bindir.split('/')[0], libdir.split('/')[0], datadir.split('/')[0]}
 resources = {'fonts/AtariSTHigh.fnt', 'fonts/8x16_z1.fnt', 'cursors.rsc', 'alert_icons.rsc',
              'gemscape_toolbar.rsc'} | program_icons
+unifont = cache.get('GEM_UNIFONT', 'ON').upper() in ('ON', '1', 'TRUE', 'YES')
+if unifont:
+    resources.add('fonts/unifont.ugf')
 assert {str(p.relative_to(relocated/datadir/'gem')) for p in (relocated/datadir/'gem').rglob('*') if p.is_file()} == resources
 cef = relocated/libdir/'gem/cef'
 cef_binaries = {'libcef.so', 'libEGL.so', 'libGLESv2.so', 'libvk_swiftshader.so', 'libvulkan.so.1'}
@@ -69,6 +73,7 @@ assert {p.name for p in (relocated/datadir/'doc/gem').iterdir()} == {'PACKAGING.
 assert (relocated/datadir/'licenses/gemscape/CREDITS.html').is_file()
 assert (relocated/datadir/'licenses/stout/SoftFloat.txt').is_file()
 assert (relocated/datadir/'licenses/mupdf/COPYING').is_file()
+assert (relocated/datadir/'licenses/unifont/UNIFONT.txt').is_file() == unifont
 # No two CEF paths may carry the same payload, including resources outside cef/.
 for name in ('icudtl.dat', 'resources.pak', 'chrome_100_percent.pak', 'chrome_200_percent.pak'):
     assert len(list(relocated.rglob(name))) == 1

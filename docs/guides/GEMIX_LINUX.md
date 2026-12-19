@@ -40,7 +40,12 @@ relocation and architecture-specific library directories.
 The backend opens `/dev/fb0` and automatically discovers keyboard,
 mouse, touchpad, and touchscreen evdev devices under `/dev/input`.
 The account running Gemix must have read/write access to the framebuffer
-and read access to the selected input devices.
+and read access to the selected input devices. Key codes are translated
+through the built-in layout selected in `regional.cfg`. With `system`, this
+is the first supported `XKBLAYOUT` in `/etc/default/keyboard` or
+`/etc/vconsole.conf`; see [regional settings](REGIONAL.md).
+Options › Network… needs NetworkManager and `nmcli`; see
+[network settings](NETWORK.md).
 
 Configuration variables:
 

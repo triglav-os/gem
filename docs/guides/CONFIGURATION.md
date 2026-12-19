@@ -7,6 +7,9 @@ component name without sharing a parser or schema.
 
 Gemscape's `gemscape.cfg` stores its home page, zoom, privacy and CEF preferences;
 see the [browser guide](GEMSCAPE.md) for the schema and restart behavior.
+`regional.cfg` holds the keyboard layout, date/time, number and currency
+conventions and the time zone; gemd applies it live. See
+[regional settings](REGIONAL.md).
 Interactive Docker sessions share the host user's XDG `gem` directories.
 See [Linux paths](LINUX_PATHS.md) for config/data/cache/state locations and migration.
 
@@ -103,7 +106,7 @@ The adapter understands these record classes:
 
 | INF record | `desktop.cfg` representation |
 | --- | --- |
-| `#E` | view, sort, confirmation, click, date/time and sound keys in `[desktop]` |
+| `#E` | view, sort, confirmation, click, date/time and sound keys in `[desktop]`; without `date_format`/`time_format` the date order and clock follow the `regional.cfg` time preset |
 | `#W` | ordered `[window.000]`, `[window.001]`, ... sections |
 | `#M` | `[locations]` plus ordered `[location.000]`, ... icon metadata |
 | `#T` | `show_trash` and `[trash]` |

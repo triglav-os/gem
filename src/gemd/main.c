@@ -414,6 +414,7 @@ int main(void)
     gemconf_init(&g_gemd_config);
     (void)gemconf_load(&g_gemd_config, "desktop");
     g_desktop_config_identity = gemd_desktop_config_identity();
+    gemd_regional_init();
     aes_shel_config_changed_hook = gemd_shell_config_changed;
     aes_system_delete_hook = gemd_location_delete_event;
     if (!gemd_init_listener()) {
@@ -480,6 +481,7 @@ int main(void)
         gemd_pump_hid();
         aes_shel_reap_children();
         gemd_desktop_config_watch();
+        gemd_regional_watch();
 
         for (k = 1; k < nfds; ++k) {
             gemd_session_t *session = poll_owner[k];

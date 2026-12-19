@@ -12,6 +12,7 @@
 #include "keymap.h"
 
 #include "platform/hid.h"
+#include "platform/keyboard.h"
 #include "platform/raster.h"
 
 #include <dirent.h>
@@ -46,8 +47,10 @@ static size_t g_next_device;
 static int16_t g_mouse_x;
 static int16_t g_mouse_y;
 static uint16_t g_buttons;
-static uint16_t g_modifiers;
-static int g_caps_lock;
+static gem_keyboard_t g_keyboard;
+static int g_keyboard_ready;
+static gem_hid_event_t g_pending_key;
+static int g_have_pending_key;
 static int g_rel_scale = 3;
 static int g_have_abs_pointer;
 
@@ -207,37 +210,50 @@ static void discover_devices(void)
     (void)closedir(directory);
 }
 
+static gem_keyboard_t *keyboard_state(void)
+{
+    if (!g_keyboard_ready) {
+        gem_keyboard_init(&g_keyboard);
+        g_keyboard_ready = 1;
+    }
+    return &g_keyboard;
+}
+
+static void fill_key_event(gem_hid_event_t *event,
+                           const gem_keyboard_event_t *key)
+{
+    memset(event, 0, sizeof(*event));
+    event->type = GEM_HID_KEY;
+    event->flags = (uint16_t)(key->pressed ? 1u : 0u);
+    event->x = g_mouse_x;
+    event->y = g_mouse_y;
+    event->key = key->key;
+    event->mod = key->modifiers;
+    event->text = key->text;
+}
+
+/* A dead key followed by a character it cannot accent yields two events;
+ * the second waits in g_pending_key for the next poll. */
 static int translate_key(gem_hid_event_t *event,
                          const struct input_event *input)
 {
-    uint16_t modifier;
-    int pressed;
+    gem_keyboard_event_t keys[GEM_KEYBOARD_EVENTS_MAX];
+    size_t count;
 
     if (input->code >= BTN_MISC) {
         return 0;
     }
-    pressed = input->value != 0;
-    modifier = modifier_for_key(input->code);
-    if (modifier != 0u) {
-        if (pressed) {
-            g_modifiers = (uint16_t)(g_modifiers | modifier);
-        } else {
-            g_modifiers = (uint16_t)(g_modifiers & (uint16_t)~modifier);
-        }
+    count =
+        gem_keyboard_translate(keyboard_state(), usb_scan_for_key(input->code),
+                               input->value != 0, keys);
+    if (count == 0u) {
+        return 0;
     }
-    if (input->code == KEY_CAPSLOCK && input->value == 1) {
-        g_caps_lock = !g_caps_lock;
+    fill_key_event(event, &keys[0]);
+    if (count > 1u) {
+        fill_key_event(&g_pending_key, &keys[1]);
+        g_have_pending_key = 1;
     }
-
-    memset(event, 0, sizeof(*event));
-    event->type = GEM_HID_KEY;
-    event->flags = (uint16_t)(pressed ? 1u : 0u);
-    event->x = g_mouse_x;
-    event->y = g_mouse_y;
-    event->key = (uint16_t)((uint16_t)usb_scan_for_key(input->code) << 8);
-    event->key = (uint16_t)(event->key | ascii_for_key(input->code, g_modifiers,
-                                                       g_caps_lock));
-    event->mod = g_modifiers;
     return 1;
 }
 
@@ -412,8 +428,8 @@ int gem_hid_init(void)
         g_mouse_y = (int16_t)(surface->height / 2u);
     }
     g_buttons = 0u;
-    g_modifiers = 0u;
-    g_caps_lock = 0;
+    gem_keyboard_reset(keyboard_state());
+    g_have_pending_key = 0;
     g_next_device = 0u;
     return g_device_count != 0u;
 }
@@ -425,8 +441,18 @@ void gem_hid_shutdown(void)
     g_mouse_x = 0;
     g_mouse_y = 0;
     g_buttons = 0u;
-    g_modifiers = 0u;
-    g_caps_lock = 0;
+    gem_keyboard_reset(keyboard_state());
+    g_have_pending_key = 0;
+}
+
+int gem_hid_set_keyboard_layout(const char *layout)
+{
+    return gem_keyboard_set_layout(keyboard_state(), layout);
+}
+
+const char *gem_hid_keyboard_layout(void)
+{
+    return gem_keyboard_current_layout(keyboard_state());
 }
 
 int gem_hid_poll(gem_hid_event_t *event)
@@ -435,7 +461,15 @@ int gem_hid_poll(gem_hid_event_t *event)
     gem_hid_event_t latest_move;
     int have_move = 0;
 
-    if (event == NULL || g_device_count == 0u) {
+    if (event == NULL) {
+        return 0;
+    }
+    if (g_have_pending_key) {
+        *event = g_pending_key;
+        g_have_pending_key = 0;
+        return 1;
+    }
+    if (g_device_count == 0u) {
         return 0;
     }
 

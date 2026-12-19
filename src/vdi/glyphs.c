@@ -10,6 +10,8 @@
 
 #include "fonts_private.h"
 
+#include "gem/charset.h"
+
 #include <string.h>
 
 enum {
@@ -167,6 +169,11 @@ WORD vdi_font_last_ade(void)
     return (font != NULL) ? font->last_ade : 0;
 }
 
+int vdi_font_has_glyph(unsigned char ch)
+{
+    return glyph_index(vdi_current_font(), ch) >= 0;
+}
+
 WORD vdi_char_cell_width(char ch)
 {
     vdi_font_t *font = vdi_current_font();
@@ -182,6 +189,8 @@ WORD vdi_string_width(const char *string)
     if (string == NULL) {
         return 0;
     }
+    if (vdi_text_encoding() == GEM_CHARSET_UTF8)
+        return vdi_utf8_string_width(string);
 
     font = vdi_current_font();
     if (font != NULL && font->uniform_width > 0) {

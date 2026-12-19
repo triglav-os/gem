@@ -115,6 +115,7 @@ static void aes_redraw_modal_form(const GRECT *dirty)
     GRECT visible[64];
     WORD count;
     WORD piece;
+    WORD previous;
 
     if (dirty == NULL || aes_state.modal_form_tree == NULL ||
         aes_state.modal_form_owner_app_id == 0 ||
@@ -123,11 +124,13 @@ static void aes_redraw_modal_form(const GRECT *dirty)
     }
 
     count = aes_clip_modal_form_rects(&damage, visible, 64);
+    previous = aes_text_begin(aes_state.modal_form_owner_app_id);
     for (piece = 0; piece < count; ++piece) {
         (void)objc_draw(aes_state.modal_form_tree, ROOT, MAX_DEPTH,
                         visible[piece].g_x, visible[piece].g_y,
                         visible[piece].g_w, visible[piece].g_h);
     }
+    aes_text_end(previous);
 }
 
 void aes_redraw_region(const GRECT *dirty)

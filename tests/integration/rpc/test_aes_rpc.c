@@ -6,6 +6,7 @@
  * Copyright (C) 2026 tomaz stih
  */
 #include <gem.h>
+#include <gem/frame.h>
 #include <gem/gemconf.h>
 #include <gem/os.h>
 #include "gem_protocol.h"
@@ -92,6 +93,21 @@ int main(void)
     assert(fsel_options(FSEL_SHOW_HIDDEN, 1) == FSEL_SHOW_HIDDEN);
     assert(fsel_options(0, 0) == FSEL_SHOW_HIDDEN);
     assert(fsel_options(0, 1) == 0);
+    {
+        /* gem/frame.h: SIZER-only windows are compact until classic. */
+        WORD x, y, w, h;
+
+        assert(gem_frame_style(GEM_FRAME_QUERY) == GEM_FRAME_COMPACT);
+        assert(wind_calc(WC_BORDER, NAME | SIZER, 100, 100, 200, 100, &x, &y,
+                         &w, &h));
+        assert(w == 200 + 2);
+        assert(gem_frame_style(GEM_FRAME_CLASSIC) == GEM_FRAME_CLASSIC);
+        assert(gem_frame_style(7) == GEM_FRAME_CLASSIC);
+        assert(wind_calc(WC_BORDER, NAME | SIZER, 100, 100, 200, 100, &x, &y,
+                         &w, &h));
+        assert(w > 200 + 8 && h > 100 + 8);
+        assert(gem_frame_style(GEM_FRAME_COMPACT) == GEM_FRAME_COMPACT);
+    }
     menu_id = menu_register(app, "API TEST");
     assert(menu_id >= 0 && menu_id < 6);
     assert(appl_find("API TEST") == app);

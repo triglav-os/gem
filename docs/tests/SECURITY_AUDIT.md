@@ -4,6 +4,120 @@ Reviewed 2026-09-06. This report distinguishes confirmed fixes, executable
 verification and remaining diagnostics. It does not certify the absence of
 vulnerabilities or complete Atari semantic compatibility.
 
+## Desktop options, Network settings and window frames (2026-12-19)
+
+This change adds the Desktop Options menu, the Network program, an opt-in
+classic window frame for Stout programs and a single-instance handoff for
+Gemscape. See [Network settings](../guides/NETWORK.md). The new inputs and the
+checks applied to each:
+
+- **nmcli execution (`src/apps/network/nm.c`):**
+  - `nmcli` runs through `fork` and `execvp` with an argument vector, never a
+    shell, with `LC_ALL=C` and `/dev/null` as standard input;
+  - every descriptor from 3 (or 4 when a password is passed) up to 4096 is
+    closed in the child; `test_network` checks that a leaked descriptor is not
+    inherited;
+  - output is read with `poll` against a deadline (15 s for queries, 60 s for
+    connections), truncated to the caller's buffer, and the child is killed with `SIGKILL` on
+    timeout.
+- **Wi-Fi passwords:**
+  - passed only through a pipe read as `passwd-file /dev/fd/3`, never on the
+    command line; `test_network` checks the fake nmcli's arguments and fd 3;
+  - the prompt (`gemctl_prompt_secret`) shows `*` for each character and wipes
+    its draft; the program and `nm.c` wipe their copies with volatile stores;
+  - lengths are checked (`nm_valid_psk`: 8–63 printable characters or 64 hex
+    digits) before any command runs.
+- **Other values sent to nmcli:** SSIDs (1–32 bytes, no control characters, no
+  leading `-`),
+  IPv4 addresses, prefixes, gateways and DNS lists are validated before use.
+  nmcli terse output is parsed with its `\:` and `\\` escapes and bounded
+  copies; 802.1X and WEP networks are refused as unsupported.
+- **Frame style (`GEM_RPC_FRAME_STYLE`):** a new opcode appended after
+  `GEM_RPC_TEXT_MODE`; `GEM_RPC_VERSION` is unchanged. It affects only the
+  calling application's windows. Values other than compact and classic are
+  ignored, and older daemons answer the unknown opcode with -1, which the
+  client reports as the compact frame.
+- **Gemscape handoff:** the second instance finds the first with `appl_find`
+  and sends an application-private message. The running instance only tops its
+  own window and replies to the sender; it takes no other action on the
+  message. The forwarder gives up after 5 s and starts normally.
+- **Alert text:** `form_alert` line and button buffers are now sized for every
+  line or button rather than 79 characters in all; the parser still bounds each
+  line and button.
+
+Regression evidence:
+
+- the `test_network` unit test (parsing, validation, a fake nmcli for
+  password transport, descriptor inheritance, profile clean-up and a missing
+  nmcli);
+- the frame-style cases in `test_aes_rpc`;
+- the Options-menu checks in the Desktop UATs and the second-launch checks in
+  the Gemscape UATs.
+
+The full run recorded 111 passes and the same 12 demo reference-image failures
+(demos 20–23, 25 and 26, direct and proxy) as the previous report; see
+[the latest report](LATEST.md). A clean hosted rebuild emitted no compiler
+warnings, and `make standards` reported no violations. No Clang
+static-analyzer run was performed: clang is not installed on the build host or
+in the development container.
+
+## Regional settings and UTF-8 text (2026-12-19)
+
+This change adds the following:
+
+- built-in keyboard layouts and `regional.cfg`;
+- a GNU Unifont fallback, downloaded at build time;
+- an opt-in UTF-8 text mode;
+- Stout `Keytbl` tables and cookies.
+
+See [Regional settings](../guides/REGIONAL.md). The new inputs and the checks
+applied to each:
+
+- **Unifont download:** pinned to Unifont 17.0.03. The build stops unless the
+  archive's SHA-256 is
+  `a331625847ecbb88e1d0e54dcb4871f53ff85c1046b6706b758f3bf6cc4ac7cf`.
+- **`resgen unifont`:** rejects malformed `.hex` lines, glyph widths other than
+  8 and 16, codepoints above U+10FFFF, and duplicate codepoints.
+- **`unifont.ugf` loading (VDI):**
+  - files larger than 8 MiB are refused;
+  - the magic, count, height, ascending index and every glyph offset and size
+    are checked against the file length before any glyph is used;
+  - an invalid file disables the fallback, and the program draws `?`.
+- **UTF-8 decoding (`gemtext`):**
+  - overlong forms, surrogates, values above U+10FFFF and truncated sequences
+    are rejected;
+  - VDI drawing treats a rejected byte as an Atari character;
+  - editors never insert invalid sequences or split a character at a field
+    limit.
+- **`regional.cfg`:** values go through gemconf's existing size and syntax
+  limits. A preset must match a built-in id. A time zone must be a relative
+  IANA name without `..`, and must exist under `$TZDIR` or
+  `/usr/share/zoneinfo` as a regular file starting with `TZif` before it is
+  exported as `TZ`. `gem-regional` rejects
+  `../etc/passwd` and unknown presets with status 1.
+- **RPC:** the new `GEM_RPC_TEXT_MODE` request accepts only the documented
+  modes. Older daemons reject it as an unknown opcode and keep the session.
+  `GEM_RPC_VERSION` is unchanged.
+- **Stout:** the cookie jar (eight slots) and key tables (128 entries each)
+  are written at fixed constant offsets inside emulated RAM; no guest value
+  selects an address.
+
+Regression evidence:
+
+- the `test_charset`, `test_keyboard`, `test_regional` and `test_text_edit`
+  unit tests;
+- the UTF-8 and Unifont cases in `test_vdi` (the Unifont load is mandatory when
+  `GEM_UNIFONT` is on);
+- the UTF-8 and DEC graphics cases in `test_terminal_vt100`;
+- the `install_layout` checks for the new programs, `unifont.ugf` and the
+  Unifont licence.
+
+The full run recorded 110 passes and the same 12 demo reference-image failures
+(demos 20–23, 25 and 26, direct and proxy) as the previous report; see
+[the latest report](LATEST.md). A clean hosted rebuild emitted no compiler
+warnings, and `make standards` reported no violations. No Clang static-analyzer run was performed: clang is not installed
+on the build host or in the development container.
+
 ## Rasta update policy (2026-11-14)
 
 Every viewer build now fetches upstream `main` over verified HTTPS and compiles

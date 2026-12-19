@@ -11,7 +11,12 @@
 
 #include <string.h>
 
-char *line_at(term_state_t *state, WORD row)
+size_t term_grid_bytes(void)
+{
+    return (size_t)TERM_MAX_LINES * (TERM_MAX_COLS + 1u) * sizeof(term_cell_t);
+}
+
+term_cell_t *line_at(term_state_t *state, WORD row)
 {
     return state->cells + (size_t)row * (TERM_MAX_COLS + 1);
 }
@@ -23,12 +28,11 @@ unsigned char *attr_line_at(term_state_t *state, WORD row)
 
 WORD line_length(term_state_t *state, WORD row)
 {
-    char *line = line_at(state, row);
+    term_cell_t *line = line_at(state, row);
     unsigned char *attrs = attr_line_at(state, row);
     WORD length = TERM_MAX_COLS;
 
-    while (length > 0 && line[length - 1] == '\0' &&
-           attrs[length - 1] == 0u) {
+    while (length > 0 && line[length - 1] == 0u && attrs[length - 1] == 0u) {
         --length;
     }
     return length;
@@ -93,9 +97,9 @@ WORD offset_from_slider(WORD slider, WORD total, WORD visible)
 
 void clear_line(term_state_t *state, WORD row)
 {
-    char *line = line_at(state, row);
+    term_cell_t *line = line_at(state, row);
 
-    memset(line, 0, (size_t)TERM_MAX_COLS + 1u);
+    memset(line, 0, ((size_t)TERM_MAX_COLS + 1u) * sizeof(term_cell_t));
     memset(attr_line_at(state, row), 0, (size_t)TERM_MAX_COLS);
 }
 

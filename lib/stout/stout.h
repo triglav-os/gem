@@ -38,6 +38,9 @@
 #define STOUT_KEYTAB_UNSHIFT 0x00003900u
 #define STOUT_KEYTAB_SHIFT 0x00003980u
 #define STOUT_KEYTAB_CAPS 0x00003a00u
+/* TOS system variable _p_cookies and the jar it points to. */
+#define STOUT_P_COOKIES 0x000005a0u
+#define STOUT_COOKIE_JAR 0x00003c00u
 #define STOUT_LINEA_BASE 0x00005000u
 #define STOUT_LINEA_FONTS 0x00005200u
 #define STOUT_LINEA_VECTORS 0x00005220u
@@ -189,6 +192,8 @@ int stout_gemdos_read_file(uint32_t path_address, uint8_t **data_out,
 int stout_handle_bios(void);
 int stout_handle_xbios(void);
 void stout_xbios_init(void);
+/* Fills Keytbl from the GEM keyboard layout and installs the cookie jar. */
+void stout_regional_init(void);
 int stout_handle_linea(void);
 void stout_linea_init(void);
 void stout_gemdos_shutdown(void);

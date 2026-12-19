@@ -253,7 +253,18 @@ static void aes_draw_window_title(const aes_window_t *window,
     }
 }
 
+static void aes_draw_window_frame_body(const aes_window_t *window);
+
 void aes_draw_window_frame(const aes_window_t *window)
+{
+    /* Chrome text is drawn in the owning client's encoding. */
+    WORD previous = aes_text_begin(window != NULL ? window->owner : 0);
+
+    aes_draw_window_frame_body(window);
+    aes_text_end(previous);
+}
+
+static void aes_draw_window_frame_body(const aes_window_t *window)
 {
     static const uint8_t scrollbar_rows[] = {0x88, 0x22};
     WORD outer_box[10];

@@ -312,6 +312,8 @@ int main(void)
     }
     if (!test_hostile_fonts())
         return 1;
+    if (!test_utf8_text())
+        return 1;
 
     puts("test_vdi: ok");
     return 0;

@@ -75,6 +75,8 @@ void desktop_update_desk_menu_labels(void)
     desktop_set_title(tree, MENU_TITLE_DESK, " Desk ", used_count > 0);
     desktop_set_title(tree, MENU_TITLE_FILE, " File ", used_count > 0);
     desktop_set_title(tree, MENU_TITLE_ARRANGE, " Arrange ", used_count > 0);
+    /* Options holds system settings, so it stays on the bare desktop. */
+    desktop_set_title(tree, MENU_TITLE_OPTIONS, " Options ", 1);
 
     /* Reflect the current view and sort in the Arrange menu ticks. */
     (void)menu_icheck(tree, MENU_ARRANGE_SHOW_AS_ICONS,
@@ -147,17 +149,19 @@ static void desktop_reset_tree_links(void)
 }
 
 /*
- * Build the desktop menu bar. Three titles sit on the bar:
+ * Build the desktop menu bar. Four titles sit on the bar:
  *
  *   Desk     - the list of open file-manager windows (filled in at runtime).
- *   File     - Open plus Trash, restore and permanent-delete commands.
+ *   File     - file commands in groups: open and Trash, editing, creation,
+ *              then selection.
  *   Arrange  - the view toggle ("Show as icons") and the sort radio group
  *              (name / date / size / type).
+ *   Options  - network and regional settings.
  *
- * All three belong to the file manager, so they are collapsed to zero width
- * on the bare desktop and only revealed once a browser window is open (see
- * desktop_update_desk_menu_labels). The two leading spaces in each command
- * string reserve the column that menu_icheck draws a tick into.
+ * Desk, File and Arrange belong to the file manager, so they are collapsed
+ * to zero width on the bare desktop and only revealed once a browser window
+ * is open (see desktop_update_desk_menu_labels). The two leading spaces in
+ * each command string reserve the column that menu_icheck draws a tick into.
  */
 static void desktop_init_menu_tree(void)
 {
@@ -168,10 +172,10 @@ static void desktop_init_menu_tree(void)
     desktop_init_object(&tree[MENU_BAR_BOX], MENU_POPUPS, MENU_TITLES,
                         MENU_TITLES, G_BOX, NONE, NORMAL, 0x1100L, 0, 0, 80, 1);
     desktop_init_object(&tree[MENU_TITLES], MENU_BAR_BOX, MENU_TITLE_DESK,
-                        MENU_TITLE_ARRANGE, G_IBOX, NONE, NORMAL, 0L, 0, 0, 80,
+                        MENU_TITLE_OPTIONS, G_IBOX, NONE, NORMAL, 0L, 0, 0, 80,
                         1);
     desktop_init_object(&tree[MENU_POPUPS], MENU_ROOT, MENU_DESK_BOX,
-                        MENU_ARRANGE_BOX, G_IBOX, NONE, NORMAL, 0L, 0, 0, 0, 0);
+                        MENU_OPTIONS_BOX, G_IBOX, NONE, NORMAL, 0L, 0, 0, 0, 0);
 
     /* Bar titles. */
     desktop_init_object(&tree[MENU_TITLE_DESK], MENU_TITLE_FILE, NIL, NIL,
@@ -180,8 +184,11 @@ static void desktop_init_menu_tree(void)
     desktop_init_object(&tree[MENU_TITLE_FILE], MENU_TITLE_ARRANGE, NIL, NIL,
                         G_TITLE, NONE, NORMAL, (LONG)(intptr_t)" File ", 6, 0,
                         6, 1);
-    desktop_init_object(&tree[MENU_TITLE_ARRANGE], MENU_TITLES, NIL, NIL,
-                        G_TITLE, NONE, NORMAL, (LONG)(intptr_t)" Arrange ", 12,
+    desktop_init_object(&tree[MENU_TITLE_ARRANGE], MENU_TITLE_OPTIONS, NIL, NIL,
+                        G_TITLE, NONE, NORMAL, (LONG)(intptr_t) " Arrange ", 12,
+                        0, 9, 1);
+    desktop_init_object(&tree[MENU_TITLE_OPTIONS], MENU_TITLES, NIL, NIL,
+                        G_TITLE, NONE, NORMAL, (LONG)(intptr_t) " Options ", 21,
                         0, 9, 1);
 
     /* Desk popup: six slots for open file-manager windows, filled in by
@@ -201,35 +208,48 @@ static void desktop_init_menu_tree(void)
     desktop_init_object(&tree[MENU_DESK_6], MENU_DESK_BOX, NIL, NIL, G_STRING,
                         NONE, DISABLED, (LONG)(intptr_t)"", 0, 5, 22, 1);
 
-    /* Preserve the original four menu rows; append editing and creation. */
-    static const char *const labels[] = {"  Open",
-                                         "  Delete",
-                                         "  Restore",
-                                         "  Empty Trash",
-                                         "  Rename",
-                                         "  Cut",
-                                         "  Copy",
-                                         "  Paste",
-                                         "  New Folder",
-                                         "  New Text File",
-                                         "  New Markdown File",
-                                         "  New HTML File",
-                                         "  New CSV File",
-                                         "  Select All",
-                                         "  Add to Desktop"};
-    enum { file_rows = MENU_FILE_LAST - MENU_FILE_OPEN + 1 };
-    desktop_init_object(&tree[MENU_FILE_BOX], MENU_ARRANGE_BOX, MENU_FILE_OPEN,
-                        MENU_FILE_LAST, G_BOX, NONE, NORMAL, 0x1100L, 0, 0, 24,
-                        file_rows);
-    for (WORD item = MENU_FILE_OPEN; item <= MENU_FILE_LAST; ++item)
-        desktop_init_object(&tree[item],
-                            item == MENU_FILE_LAST ? MENU_FILE_BOX : item + 1,
-                            NIL, NIL, G_STRING, NONE, NORMAL,
-                            (LONG)(intptr_t)labels[item - MENU_FILE_OPEN], 0,
-                            item - MENU_FILE_OPEN, 24, 1);
+    /* The same groups and shortcuts as the File Manager context menu. A
+     * dashed row is a separator; the AES draws it as a rule. */
+    static const char separator[] = "-----------------------";
+    static const struct {
+        WORD object;
+        const char *label;
+    } rows[] = {
+        {MENU_FILE_OPEN, "  Open"},
+        {MENU_FILE_DELETE, "  Delete"},
+        {MENU_FILE_RESTORE, "  Restore"},
+        {MENU_FILE_EMPTY_TRASH, "  Empty Trash"},
+        {MENU_FILE_SEPARATOR_EDIT, separator},
+        {MENU_FILE_RENAME, "  Rename       F2"},
+        {MENU_FILE_CUT, "  Cut          ^X"},
+        {MENU_FILE_COPY, "  Copy         ^C"},
+        {MENU_FILE_PASTE, "  Paste        ^V"},
+        {MENU_FILE_SEPARATOR_NEW, separator},
+        {MENU_FILE_NEW_FOLDER, "  New Folder"},
+        {MENU_FILE_NEW_TEXT, "  New Text File"},
+        {MENU_FILE_NEW_MARKDOWN, "  New Markdown File"},
+        {MENU_FILE_NEW_HTML, "  New HTML File"},
+        {MENU_FILE_NEW_CSV, "  New CSV File"},
+        {MENU_FILE_SEPARATOR_SELECT, separator},
+        {MENU_FILE_SELECT_ALL, "  Select All   ^A"},
+        {MENU_FILE_ADD_DESKTOP, "  Add to Desktop"},
+    };
+    enum { file_rows = sizeof(rows) / sizeof(rows[0]) };
+    desktop_init_object(&tree[MENU_FILE_BOX], MENU_ARRANGE_BOX, rows[0].object,
+                        rows[file_rows - 1].object, G_BOX, NONE, NORMAL,
+                        0x1100L, 0, 0, 24, file_rows);
+    for (WORD row = 0; row < file_rows; ++row) {
+        int rule = rows[row].label == separator;
+
+        desktop_init_object(&tree[rows[row].object],
+                            row == file_rows - 1 ? MENU_FILE_BOX
+                                                 : rows[row + 1].object,
+                            NIL, NIL, G_STRING, NONE, rule ? DISABLED : NORMAL,
+                            (LONG)(intptr_t)rows[row].label, 0, row, 24, 1);
+    }
 
     /* Arrange popup: view toggle, a separator, then the sort radio group. */
-    desktop_init_object(&tree[MENU_ARRANGE_BOX], MENU_POPUPS,
+    desktop_init_object(&tree[MENU_ARRANGE_BOX], MENU_OPTIONS_BOX,
                         MENU_ARRANGE_SHOW_AS_ICONS, MENU_ARRANGE_SORT_TYPE,
                         G_BOX, NONE, NORMAL, 0x1100L, 0, 0, 20, 6);
     desktop_init_object(&tree[MENU_ARRANGE_SHOW_AS_ICONS],
@@ -248,8 +268,19 @@ static void desktop_init_menu_tree(void)
                         NIL, NIL, G_STRING, NONE, NORMAL,
                         (LONG)(intptr_t)"  Sort by size", 0, 4, 20, 1);
     desktop_init_object(&tree[MENU_ARRANGE_SORT_TYPE], MENU_ARRANGE_BOX, NIL,
+                        NIL, G_STRING, NONE, NORMAL,
+                        (LONG)(intptr_t) "  Sort by type", 0, 5, 20, 1);
+
+    /* Options popup: system settings programs. */
+    desktop_init_object(&tree[MENU_OPTIONS_BOX], MENU_POPUPS,
+                        MENU_OPTIONS_NETWORK, MENU_OPTIONS_REGIONAL, G_BOX,
+                        NONE, NORMAL, 0x1100L, 0, 0, 24, 2);
+    desktop_init_object(&tree[MENU_OPTIONS_NETWORK], MENU_OPTIONS_REGIONAL, NIL,
+                        NIL, G_STRING, NONE, NORMAL,
+                        (LONG)(intptr_t) "  Network...", 0, 0, 24, 1);
+    desktop_init_object(&tree[MENU_OPTIONS_REGIONAL], MENU_OPTIONS_BOX, NIL,
                         NIL, G_STRING, LASTOB, NORMAL,
-                        (LONG)(intptr_t)"  Sort by type", 0, 5, 20, 1);
+                        (LONG)(intptr_t) "  Regional settings...", 0, 1, 24, 1);
 }
 
 void desktop_init_desktop_tree(void)
@@ -369,6 +400,20 @@ static void desktop_handle_menu_item(WORD item)
                                    ? "Showing entries as icons."
                                    : "Showing entries as text.");
             break;
+        case MENU_OPTIONS_NETWORK:
+        case MENU_OPTIONS_REGIONAL: {
+            const char *program =
+                item == MENU_OPTIONS_NETWORK ? "network" : "regional";
+
+            if (desktop_run_program(program)) {
+                desktop_set_status("Settings opened.");
+            } else {
+                form_alert(1, "[1][ Unable to open the settings | program. ]"
+                              "[ OK ]");
+                desktop_set_status("Settings program not found.");
+            }
+            break;
+        }
         case MENU_ARRANGE_SORT_NAME:
         case MENU_ARRANGE_SORT_DATE:
         case MENU_ARRANGE_SORT_SIZE:
@@ -410,6 +455,9 @@ static int desktop_init(void)
         return 0;
     }
     (void)gemconf_load(&g_desktop.config, "desktop");
+    /* Host file names are UTF-8; ask for UTF-8 text when gemd offers it. */
+    (void)gem_text_mode(GEM_TEXT_UTF8);
+    desktop_regional_reload();
     g_desktop.locations_menu_id =
         menu_register(g_desktop.app_id, "Add Location...");
     g_desktop.remove_location_menu_id =
@@ -549,7 +597,15 @@ int main(void)
                 desktop_set_status("Desktop locations updated.");
             }
 #endif
-            else if (msg[0] == MN_SELECTED) {
+            else if (msg[0] == GEM_MSG_REGIONAL_CHANGED) {
+                size_t i;
+
+                desktop_regional_reload();
+                for (i = 0; i < DESKTOP_BROWSER_MAX_WINDOWS; ++i) {
+                    if (g_desktop.browsers[i].used != 0)
+                        desktop_browser_redraw(&g_desktop.browsers[i], NULL);
+                }
+            } else if (msg[0] == MN_SELECTED) {
                 desktop_handle_menu_item(msg[4]);
                 menu_tnormal(g_desktop.menu_tree, msg[3], 1);
             } else if (msg[0] == WM_REDRAW && msg[3] == 0) {

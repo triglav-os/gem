@@ -1,5 +1,6 @@
 # Runtime-only GNUInstallDirs installation. Development files belong in gem_sdk.
-set(gem_install_programs gemd desktop terminal calc_gemd clock_gemd stout gemread gemscape ted)
+set(gem_install_programs gemd desktop terminal calc_gemd clock_gemd stout gemread
+    gemscape ted regional gem_regional_cli network)
 set(gem_install_libraries gem aes vdi platform_linux fat12 msa prg)
 if(GEM_PLATFORM STREQUAL "rasta")
     list(APPEND gem_install_libraries rasta)
@@ -20,6 +21,10 @@ install(FILES ${GEM_RESOURCES_DIR}/cursors.rsc ${GEM_RESOURCES_DIR}/alert_icons.
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/gem)
 install(FILES ${PROJECT_SOURCE_DIR}/src/apps/gemread/LICENSE
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/gemread)
+if(GEM_UNIFONT)
+    install(FILES ${PROJECT_SOURCE_DIR}/docs/licenses/UNIFONT.txt
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/unifont)
+endif()
 install(FILES ${PROJECT_SOURCE_DIR}/docs/guides/PACKAGING.md
     DESTINATION ${CMAKE_INSTALL_DOCDIR})
 # Explicit runtime allowlist: one copy of each resource, beside libcef.so.

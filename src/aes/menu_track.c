@@ -262,8 +262,21 @@ static void aes_menu_close(OBJECT *tree, WORD highlighted_item)
  * system title is part of the same bar: sliding onto it runs the system
  * popup, which may hand tracking back at an application title.
  */
+static WORD aes_menu_track_body(OBJECT *tree, WORD title, int latched,
+                                WORD mepbuff[8]);
+
 static WORD aes_menu_track(OBJECT *tree, WORD title, int latched,
                            WORD mepbuff[8])
+{
+    WORD previous = aes_text_begin(aes_state.menu_owner_app_id);
+    WORD result = aes_menu_track_body(tree, title, latched, mepbuff);
+
+    aes_text_end(previous);
+    return result;
+}
+
+static WORD aes_menu_track_body(OBJECT *tree, WORD title, int latched,
+                                WORD mepbuff[8])
 {
     int sticky;
     WORD popup;

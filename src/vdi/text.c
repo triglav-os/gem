@@ -363,7 +363,11 @@ WORD vqt_width(WORD handle, WORD character, WORD *cell_width, WORD *left_delta,
         return 0;
     }
 
-    width = vdi_char_cell_width((char)character);
+    /* UTF-8 clients pass a Unicode codepoint; others an Atari ADE. */
+    if (vdi_text_encoding() == GEM_CHARSET_UTF8)
+        width = vdi_codepoint_width((uint32_t)(UWORD)character);
+    else
+        width = vdi_char_cell_width((char)character);
 
     if (cell_width != NULL) {
         *cell_width = width;

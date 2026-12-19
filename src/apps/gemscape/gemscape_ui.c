@@ -15,6 +15,7 @@
 #include "gemscape.h"
 #include "cef_browser.h"
 #include "browser_settings.h"
+#include "instance.h"
 #include <ctype.h>
 #include <signal.h>
 #include <gem/os.h>
@@ -899,6 +900,13 @@ int gemscape_main(int argc, char **argv)
         gem_os_shutdown();
         return 1;
     }
+    /* One Gemscape owns the browser profile; a second launch tops it. */
+    if (gemscape_instance_forward(appl_id)) {
+        appl_exit();
+        gem_os_shutdown();
+        return 0;
+    }
+    gemscape_instance_register(appl_id);
 
     memset(&state, 0, sizeof(state));
     gemscape_preferences_load(&state.preferences);
@@ -1012,6 +1020,9 @@ int gemscape_main(int argc, char **argv)
         }
 #endif
 
+        /* A raise request has msg[3] == 0, so no window case below. */
+        if ((event_flags & MU_MESAG) != 0)
+            (void)gemscape_instance_message(msg, appl_id, state.handle);
         if ((event_flags & MU_MESAG) != 0 && state.settings.handle > 0 &&
             msg[3] == state.settings.handle)
             gemscape_settings_message(&state.settings, msg);

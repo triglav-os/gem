@@ -8,7 +8,7 @@ target_include_directories(rasta
 )
 
 target_compile_features(rasta PUBLIC c_std_11)
-target_link_libraries(rasta PUBLIC Threads::Threads)
+target_link_libraries(rasta PUBLIC Threads::Threads PRIVATE gemkbd)
 
 target_compile_options(rasta
     PRIVATE

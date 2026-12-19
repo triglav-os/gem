@@ -52,14 +52,19 @@ are excluded. Debug symbols are stripped from staged copies; development build
 outputs remain available for debugging.
 
 The default package places fonts, cursor/alert resources and Gemscape toolbar
-artwork in share/gem. Distributions may move the toolbar to share/gemscape;
+artwork in share/gem. The fonts are the Atari ST GEM fonts plus
+`unifont.ugf`, which is generated from the pinned GNU Unifont download and is
+used only for characters missing from those fonts. Its dual GPL/OFL notice is
+installed as share/licenses/unifont/UNIFONT.txt. Configure with
+`-DGEM_UNIFONT=OFF` for an offline build that omits both files. Distributions may move the toolbar to share/gemscape;
 application lookup supports both layouts without a launcher override. Shared
 fonts, cursors, alerts and Desktop icons retain their share/gem paths. See
 [application resource lookup](LINUX_PATHS.md#application-owned-resources).
 Clock's installed proxy variant draws its own numerals and needs no numeral
 resource. Built-in Desktop icons are compiled in as fallbacks; the bundled
 folder, disk, document, program and trash resources in share/gem/icons override
-them. Each bundled program except Desktop, Stout and gemd has a small icon-only `<program>.rsc` in
+them. Each bundled program except Desktop, Stout, gemd, Network, Regional
+and the `gem-regional` command has a small icon-only `<program>.rsc` in
 share/gem/icons, which Desktop uses for that program's launcher and File
 Manager entry. Home, Programs, Documents and Library artwork is installed in
 the same directory as `home.rsc`, `programs.rsc`, `documents.rsc` and

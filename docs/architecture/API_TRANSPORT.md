@@ -244,6 +244,35 @@ button-click results and automatic AES shortcuts. No RPC structure or version
 changes. Both libgem and gemd must come from the extended SDK; older SDKs do
 not promise this optional flag. Rasta supplies real USB positions/releases;
 this does not qualify every host keyboard layout or viewer focus-loss path.
+Both backends translate physical keys through the built-in layout chosen by
+`regional.cfg`; the low byte is the Atari ST form of the character, or 0 when
+the set lacks it ([regional settings](../guides/REGIONAL.md)).
+
+## Optional UTF-8 text
+
+`<gem/text.h>` adds `gem_text_mode()`. Over gemd it is the opcode
+`GEM_RPC_TEXT_MODE`, appended after `GEM_RPC_FSEL_OPTIONS`, with the payload
+`{WORD mode}`. `GEM_RPC_VERSION` is unchanged.
+
+- An older gemd answers the unknown opcode with -1 and keeps the session
+  open. The client then reports `GEM_TEXT_ATARI`.
+- Direct-mode AES implements the same function in-process.
+
+The mode is stored per application (`aes_app_t.text_mode`, reset by
+`appl_exit`). gemd selects the current application before every request, so
+it also serves as the VDI encoding resolver. AES pushes an override while it
+draws text on another application's behalf:
+
+- window chrome uses the window owner's mode;
+- menus and menu tracking use the menu owner's mode;
+- a modal form uses its owner's mode;
+- the file selector always uses UTF-8.
+
+Typed text reaches UTF-8 clients in the existing message buffer as
+`GEM_MSG_TEXT` (0x7f30). Regional changes arrive as
+`GEM_MSG_REGIONAL_CHANGED` (0x7f31). Both lie in the private `0x7fxx` range,
+next to the console messages 0x7f20–0x7f22, so no RPC structure changes.
+Standard applications never receive either message.
 
 
 ## Scrollbar-free resizable windows
@@ -257,6 +286,15 @@ the sizing hit target, and the client rectangle receives every click inside
 it. Sizing still uses the standard `WM_SIZED` message. Applications
 must use `wind_calc` or the work rectangle rather than fixed border sizes.
 Windows that request scroll controls keep the existing scrollbar geometry.
+
+`<gem/frame.h>` lets an application opt out: `gem_frame_style(
+GEM_FRAME_CLASSIC)` gives its SIZER-only windows, and its `wind_calc`
+results, the original GEM layout with a visible size box in a right and
+bottom border. Over gemd it is the opcode `GEM_RPC_FRAME_STYLE`, appended
+after `GEM_RPC_TEXT_MODE`, with the payload `{WORD style}`; an older gemd
+rejects it and the client keeps `GEM_FRAME_COMPACT`. The style is stored per
+application (`aes_app_t.frame_style`, reset by `appl_exit`) and window
+geometry follows the window owner's style. Stout selects it for its guest.
 
 This is a hosted AES geometry policy, with unchanged public flags and wire
 layout. Both direct and gemd clients receive it. Native needs no application

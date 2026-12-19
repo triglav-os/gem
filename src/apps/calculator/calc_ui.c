@@ -9,10 +9,24 @@
 
 #include "calc_private.h"
 #include <gem/os.h>
+#include <gem/regional.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Decimal separator from regional.cfg, also the point button label. */
+static char g_calc_point_label[2] = ".";
+
+static void calc_load_regional(void)
+{
+    gem_regional_t regional;
+
+    (void)gem_regional_load(&regional);
+    g_calc_point_label[0] = gem_regional_decimal_point(&regional);
+    if (g_calc_point_label[0] != ',')
+        g_calc_point_label[0] = '.';
+}
 
 static void calc_init_object(OBJECT *object, UWORD type, UWORD flags,
                              UWORD state, LONG spec, WORD x, WORD y, WORD width,
@@ -151,6 +165,13 @@ void calc_right_justify(calc_state_t *state, const char *text)
     memset(state->display_text, ' ', 14u);
     memcpy(state->display_text + pad, text, len);
     state->display_text[14] = '\0';
+    /* Values stay in C notation internally; show the regional separator. */
+    {
+        char *point = strchr(state->display_text, '.');
+
+        if (point != NULL)
+            *point = g_calc_point_label[0];
+    }
 }
 
 static int calc_flash_button(calc_state_t *state, WORD object)
@@ -266,8 +287,8 @@ static void calc_init_tree(calc_state_t *state)
     row_y = (WORD)(row_y + button_h + gap);
     calc_button(&state->tree[calc_digit_0], "0", col_0, row_y, button_w,
                 button_h);
-    calc_button(&state->tree[calc_point], ".", col_1, row_y, button_w,
-                button_h);
+    calc_button(&state->tree[calc_point], g_calc_point_label, col_1, row_y,
+                button_w, button_h);
     calc_button(&state->tree[calc_equals_button], "=", col_2, row_y, button_w,
                 button_h);
     state->tree[calc_equals_button].ob_flags |= DEFAULT;
@@ -332,6 +353,7 @@ int calc_main(void)
         return 1;
     }
 
+    calc_load_regional();
     appl_id = appl_init();
     if (appl_id < 0) {
         gem_os_shutdown();

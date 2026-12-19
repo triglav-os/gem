@@ -63,6 +63,10 @@ extern gemconf_t g_gemd_config;
 
 /* Record and announce a desktop.cfg save already applied to the cache. */
 void gemd_desktop_config_saved(void);
+/* Applies regional.cfg at startup (keyboard layout, time zone, locale). */
+void gemd_regional_init(void);
+/* Re-applies regional.cfg after the user file changes (polled). */
+void gemd_regional_watch(void);
 
 /* Release a session's copied menu objects and strings. */
 void gemd_free_session_menu(gemd_session_t *session);

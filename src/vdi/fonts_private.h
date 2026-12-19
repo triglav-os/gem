@@ -54,5 +54,20 @@ uint16_t vdi_font_read_le16(const uint8_t *bytes);
 vdi_font_t *vdi_current_font(void);
 /* Non-zero while Stout's compact compatibility selector is active. */
 int vdi_small_font_metrics_active(void);
+/* Directory holding the runtime fonts, including unifont.ugf. */
+const char *vdi_font_dir(void);
+/* Non-zero when the current font has a glyph for the Atari byte ch. */
+int vdi_font_has_glyph(unsigned char ch);
+/*
+ * Looks up a Unifont glyph: rows of 1 (8 wide) or 2 (16 wide) bytes, 16
+ * rows. Loads unifont.ugf on first use. Returns 0 when the codepoint or
+ * the file is missing.
+ */
+int vdi_unifont_glyph(uint32_t codepoint, const uint8_t **bits, WORD *width);
+/* Paints a Unifont bitmap scaled to width x height at the clip. */
+void vdi_unifont_draw(WORD x, WORD y, const uint8_t *bits, WORD source_width,
+                      WORD width, WORD height, WORD color);
+/* Frees the loaded Unifont image; the next lookup reloads it. */
+void vdi_unifont_release(void);
 
 #endif

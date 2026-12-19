@@ -94,7 +94,13 @@ typedef enum gem_rpc_opcode {
     GEM_RPC_OVERLAY_UNMAP,
     GEM_RPC_OVERLAY_DESTROY,
     GEM_RPC_OVERLAY_UPDATE,
-    GEM_RPC_FSEL_OPTIONS
+    GEM_RPC_FSEL_OPTIONS,
+    /* gem/text.h extension; older servers reject it and clients stay in
+     * the Atari ST character set. */
+    GEM_RPC_TEXT_MODE,
+    /* gem/frame.h extension; older servers reject it and clients keep
+     * compact frames. Append new opcodes after this one. */
+    GEM_RPC_FRAME_STYLE
 } gem_rpc_opcode_t;
 
 typedef struct gem_rpc_header {
@@ -183,6 +189,14 @@ typedef struct gem_rpc_fsel_options_req {
     UWORD options;
     WORD setit;
 } gem_rpc_fsel_options_req_t;
+
+typedef struct gem_rpc_text_mode_req {
+    WORD mode;
+} gem_rpc_text_mode_req_t;
+
+typedef struct gem_rpc_frame_style_req {
+    WORD style;
+} gem_rpc_frame_style_req_t;
 
 enum gem_rpc_fsel_mode {
     GEM_RPC_FSEL_OPEN = 0,

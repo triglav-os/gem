@@ -143,17 +143,24 @@ void aes_draw_ted_object(const OBJECT *tree, WORD object, const OBJECT *obj,
     if (classic_ted != 0) {
         text_length = 0u;
         text_width = 0;
-        while (rendered_text[text_length] != '\0' &&
-               text_length + 1u < sizeof(clipped_text)) {
-            WORD width = vdi_char_cell_width(rendered_text[text_length]);
+        size_t source_length = strlen(rendered_text);
 
-            if (width <= 0 ||
+        /* Whole characters only, so UTF-8 text is never cut mid-sequence. */
+        while (text_length < source_length) {
+            size_t used = 1u;
+            WORD width =
+                vdi_text_char_width(rendered_text + text_length,
+                                    source_length - text_length, &used);
+
+            if (width <= 0 || used == 0u ||
+                text_length + used >= sizeof(clipped_text) ||
                 (LONG)text_width + width > text_right - text_left + 1) {
                 break;
             }
-            clipped_text[text_length] = rendered_text[text_length];
+            memcpy(clipped_text + text_length, rendered_text + text_length,
+                   used);
             text_width = (WORD)(text_width + width);
-            ++text_length;
+            text_length += used;
         }
         clipped_text[text_length] = '\0';
         rendered_text = clipped_text;
