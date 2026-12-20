@@ -15,6 +15,29 @@ Network does not configure interfaces itself. It drives
   polkit. When a request is refused, Network shows NetworkManager's message,
   for example "Not authorized to control networking".
 
+### Hosted Docker sessions
+
+The development image includes `nmcli`. By default Docker sessions have no
+access to the host's NetworkManager, so Wired and Wi-Fi are disabled. To
+manage the host's connections, install `xdg-dbus-proxy` on the Linux host
+and start a fresh session from the checkout with NetworkManager running.
+
+```sh
+make stop
+GEM_HOST_NETWORK=1 make run
+```
+
+For F5, set `GEM_HOST_NETWORK=1` in the environment that starts VS Code.
+Run `make stop` before changing the setting. A new session without the
+variable restores isolation. If the Wi-Fi tab says the radio is off, the
+tab is working and **Wi-Fi radio** controls the host radio.
+
+Use this option only for trusted sessions. The proxy allows **every process
+in the interactive container** to call NetworkManager with the host user's
+permissions. Applying settings or disconnecting can interrupt the host's
+connection. The proxy lasts until the container stops, including after the
+Desktop window closes. Build and test containers never receive this access.
+
 ## Using it
 
 Choose **Wired** or **Wi-Fi** at the top. **Device** shows the selected
@@ -22,6 +45,8 @@ device, its state and its connection profile. Click it to step to the next
 device of that type, or Shift-click to step back.
 
 ### Wired
+
+![Wired DHCP settings for a sample Ethernet connection](../images/screenshots/wired-v1.1.0.png)
 
 - **IPv4** switches between *Automatic (DHCP)* and *Manual*.
 - In Manual, click **Address** for an address with a prefix
@@ -34,13 +59,15 @@ device of that type, or Shift-click to step back.
 
 ### Wi-Fi
 
+![Wi-Fi selection with example network names and signal levels](../images/screenshots/wifi-v1.1.0.png)
+
 - **Wi-Fi radio** turns the radio on or off. **Scan** asks for a fresh scan.
 - Networks are listed with the one in use (`*`) first, then by signal. A name
   seen from several access points is listed once. **More networks** shows the
   next page.
 - Select a network and press **Connect**:
   - An open network is joined at once.
-  - A WPA or WPA3 personal network asks for its password, which is drawn as
+  - A WPA, WPA2 or WPA3 personal network asks for its password, which is drawn as
     `*`. Leave it empty to use the password of a network joined before.
 - The first time, Network saves a connection profile named after the network.
   If that first connection fails, for example because of a wrong password,

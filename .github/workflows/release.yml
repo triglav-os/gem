@@ -83,9 +83,11 @@ jobs:
       - name: Verify package contents
         run: |
           root="$OUTPUT_ROOT/gemix"
-          for program in gemd desktop terminal calc ted clock stout gemread gemscape; do
+          for program in gemd desktop terminal calc ted clock stout gemread gemscape network regional gem-regional; do
               test -x "$root/bin/$program" || { echo "Missing bin/$program" >&2; exit 1; }
           done
+          test -s "$root/share/gem/fonts/unifont.ugf"
+          test -s "$root/share/licenses/unifont/UNIFONT.txt"
           for library in libgem.so libaes.so libvdi.so; do
               test -f "$root/lib/$library" || { echo "Missing lib/$library" >&2; exit 1; }
           done
@@ -121,6 +123,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out release notes
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/notes/releases
+
       - name: Download archives
         uses: actions/download-artifact@v4
         with:
@@ -144,8 +152,12 @@ jobs:
               tag="v${INPUT_VERSION#v}"
               target=(--target "$GITHUB_SHA")
           fi
+          notes=(--generate-notes)
+          if [[ -s "docs/notes/releases/$tag.md" ]]; then
+              notes=(--notes-file "docs/notes/releases/$tag.md")
+          fi
           gh release create "$tag" dist/*.tar.gz dist/SHA256SUMS \
               --repo "$GITHUB_REPOSITORY" \
               --title "GEM for Linux ${tag}" \
-              --generate-notes \
+              "${notes[@]}" \
               "${target[@]}"

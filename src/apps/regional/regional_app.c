@@ -2,15 +2,15 @@
  * Regional: the GEM settings window for regional.cfg. Each convention
  * (keyboard layout, date and time, numbers, currency) cycles through the
  * host default and the built-in presets on a click (Shift goes back); the
- * time zone is typed. Save writes regional.cfg, which gemd applies at once.
+ * time zone opens a list of installed zones. Save writes regional.cfg.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  * Copyright (C) 2026 tomaz stih
  */
 
-#include <gem.h>
+#include "regional_app.h"
+
 #include <gem/gemctl.h>
-#include <gem/regional.h>
 #include <gem/text.h>
 
 #include <stdint.h>
@@ -23,7 +23,8 @@ enum {
     obj_root = 0,
     obj_label = 1,
     obj_choice = obj_label + row_count,
-    obj_preview = obj_choice + row_count,
+    obj_zone_arrow = obj_choice + row_count,
+    obj_preview,
     obj_save,
     obj_cancel,
     obj_count,
@@ -64,20 +65,21 @@ static const char *choice_name(const char *id)
 
 static void refresh_text(regional_app_t *app)
 {
+    const char *zone = regional_zone_label(app->settings.timezone);
+    size_t length = strlen(zone);
     int row;
 
     for (row = 0; row < row_timezone; ++row)
         snprintf(app->choice_text[row], sizeof(app->choice_text[row]), "%s",
                  choice_name(row_value(&app->settings, row)));
     snprintf(app->choice_text[row_timezone],
-             sizeof(app->choice_text[row_timezone]), "%s",
-             app->settings.timezone[0] != '\0' ? app->settings.timezone
-                                               : "Host system default");
+             sizeof(app->choice_text[row_timezone]), "%s%s",
+             length > 32 ? "..." : "", length > 32 ? zone + length - 29 : zone);
     gem_regional_preview(&app->settings, app->preview, sizeof(app->preview));
 }
 
-static void set_object(OBJECT *object, WORD next, UWORD type, UWORD flags,
-                       const char *text, WORD x, WORD y, WORD w, WORD h)
+void regional_set_object(OBJECT *object, WORD next, UWORD type, UWORD flags,
+                         const char *text, WORD x, WORD y, WORD w, WORD h)
 {
     object->ob_next = next;
     object->ob_head = NIL;
@@ -97,27 +99,35 @@ static void build_tree(regional_app_t *app)
     OBJECT *tree = app->tree;
     int row;
 
-    set_object(&tree[obj_root], NIL, G_BOX, NONE, NULL, 0, 0, work_w, work_h);
+    regional_set_object(&tree[obj_root], NIL, G_BOX, NONE, NULL, 0, 0, work_w,
+                        work_h);
     tree[obj_root].ob_spec = 0x00001170L;
     tree[obj_root].ob_head = obj_label;
     tree[obj_root].ob_tail = obj_cancel;
     for (row = 0; row < row_count; ++row) {
         WORD y = (WORD)(row_y + row * row_step);
 
-        set_object(&tree[obj_label + row], (WORD)(obj_label + row + 1),
-                   G_STRING, NONE, g_row_labels[row], 12, (WORD)(y + 3), 128,
-                   18);
-        set_object(&tree[obj_choice + row], (WORD)(obj_choice + row + 1),
-                   G_BUTTON, SELECTABLE, app->choice_text[row], choice_x, y,
-                   choice_w, 24);
+        regional_set_object(&tree[obj_label + row], (WORD)(obj_label + row + 1),
+                            G_STRING, NONE, g_row_labels[row], 12,
+                            (WORD)(y + 3), 128, 18);
+        regional_set_object(&tree[obj_choice + row],
+                            (WORD)(obj_choice + row + 1), G_BUTTON, SELECTABLE,
+                            app->choice_text[row], choice_x, y, choice_w, 24);
     }
     tree[obj_label + row_count - 1].ob_next = obj_choice;
-    set_object(&tree[obj_preview], obj_save, G_STRING, NONE, app->preview, 12,
-               (WORD)(row_y + row_count * row_step + 6), work_w - 24, 18);
-    set_object(&tree[obj_save], obj_cancel, G_BUTTON,
-               SELECTABLE | DEFAULT | EXIT, "Save", 210, work_h - 38, 104, 26);
-    set_object(&tree[obj_cancel], obj_root, G_BUTTON,
-               SELECTABLE | EXIT | LASTOB, "Cancel", 326, work_h - 38, 104, 26);
+    tree[obj_choice + row_timezone].ob_width = choice_w - 26;
+    regional_set_object(&tree[obj_zone_arrow], obj_preview, G_BUTTON,
+                        SELECTABLE, "\002", choice_x + choice_w - 24,
+                        row_y + row_timezone * row_step, 24, 24);
+    regional_set_object(
+        &tree[obj_preview], obj_save, G_STRING, NONE, app->preview, 12,
+        (WORD)(row_y + row_count * row_step + 6), work_w - 24, 18);
+    regional_set_object(&tree[obj_save], obj_cancel, G_BUTTON,
+                        SELECTABLE | DEFAULT | EXIT, "Save", 210, work_h - 38,
+                        104, 26);
+    regional_set_object(&tree[obj_cancel], obj_root, G_BUTTON,
+                        SELECTABLE | EXIT | LASTOB, "Cancel", 326, work_h - 38,
+                        104, 26);
 }
 
 /* Moves a convention to the next (or previous) of system + presets. */
@@ -137,23 +147,6 @@ static void cycle(regional_app_t *app, int row, int backwards)
     snprintf(value, GEM_REGIONAL_ID_MAX, "%s",
              position == 0u ? GEM_REGIONAL_SYSTEM
                             : gem_regional_preset_at(position - 1u)->id);
-}
-
-static void edit_zone(regional_app_t *app)
-{
-    char zone[GEM_REGIONAL_ZONE_MAX];
-
-    snprintf(zone, sizeof(zone), "%s", app->settings.timezone);
-    if (!gemctl_prompt(app->handle, app->vdi, "Time Zone",
-                       "IANA zone, e.g. Europe/Ljubljana (empty: system)", zone,
-                       sizeof(zone)))
-        return;
-    if (zone[0] != '\0' && !gem_regional_timezone_valid(zone)) {
-        form_alert(1, "[1][ That time zone is not installed. ][ OK ]");
-        return;
-    }
-    snprintf(app->settings.timezone, sizeof(app->settings.timezone), "%s",
-             zone);
 }
 
 static int save(regional_app_t *app)
@@ -201,8 +194,9 @@ static int run(regional_app_t *app)
                 break;
             if (hit == obj_save)
                 done = save(app);
-            else if (hit == obj_choice + row_timezone)
-                edit_zone(app);
+            else if (hit == obj_choice + row_timezone || hit == obj_zone_arrow)
+                done = regional_pick_zone(app->handle, app->vdi,
+                                          app->settings.timezone) < 0;
             else if (hit >= obj_choice && hit < obj_choice + row_timezone)
                 cycle(app, hit - obj_choice,
                       (modifiers & (K_LSHIFT | K_RSHIFT)) != 0);

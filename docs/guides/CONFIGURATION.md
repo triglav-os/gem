@@ -9,7 +9,10 @@ Gemscape's `gemscape.cfg` stores its home page, zoom, privacy and CEF preference
 see the [browser guide](GEMSCAPE.md) for the schema and restart behavior.
 `regional.cfg` holds the keyboard layout, date/time, number and currency
 conventions and the time zone; gemd applies it live. See
-[regional settings](REGIONAL.md).
+[regional settings](REGIONAL.md). Use the **Time zone** list to choose an
+installed IANA name or **Host system default** (`timezone = system`).
+NetworkManager owns the connection profiles and passwords for
+[Network](NETWORK.md). GEM does not write them to a settings file.
 Interactive Docker sessions share the host user's XDG `gem` directories.
 See [Linux paths](LINUX_PATHS.md) for config/data/cache/state locations and migration.
 

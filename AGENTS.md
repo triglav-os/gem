@@ -10,6 +10,9 @@ update this index when documents move or new essential guidance is added.
   details, architecture and implementation history in the appropriate `docs/`
   documents and link to them instead of expanding the README.
 - [Change log](CHANGELOG.md): current user-facing additions, changes and fixes.
+- [Release notes](docs/notes/releases/v1.1.0.md): illustrated highlights.
+  The [packaging guide](docs/guides/PACKAGING.md#release-builds) describes
+  how the release workflow selects notes for each tag.
 - [License](LICENSE): GPL-2.0-or-later for project-owned code; preserve the
   separately licensed components and historical assets identified in README.
 - [Hosted development guide](docs/guides/HOSTED_DEVELOPMENT.md): Rasta setup,
@@ -26,10 +29,10 @@ update this index when documents move or new essential guidance is added.
   install programs, Programs entries and desktop icons, and the icon search order.
 - [Configuration guide](docs/guides/CONFIGURATION.md): XDG component files,
   syntax, Desktop locations and the libgemconf API.
-- [Regional settings](docs/guides/REGIONAL.md): regional.cfg, built-in
-  keyboard layouts, Unifont fallback and the opt-in UTF-8 text extension.
+- [Regional settings](docs/guides/REGIONAL.md): regional.cfg, the time zone
+  picker, keyboard layouts, Unifont fallback and opt-in UTF-8 text.
 - [Network settings](docs/guides/NETWORK.md): the Network program, its
-  NetworkManager (nmcli) requirement, password handling and limits.
+  NetworkManager (nmcli) requirement, Docker opt-in, password handling and limits.
 - [Gemscape browser](docs/guides/GEMSCAPE.md): input, settings, profiles,
   cookies/cache, acceptance coverage and embedded-browser limits.
 - [Ted editor](docs/guides/TED.md): text editing, file safety, shortcuts and

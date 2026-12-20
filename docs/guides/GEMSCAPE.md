@@ -2,6 +2,9 @@
 
 Gemscape embeds CEF/Chromium in a native GEM window. Launch it from Desktop
 inside `make run` or the F5 session. Builds and tests use Wischner Docker.
+Launching Gemscape again while its window is open brings that window to the
+front. After the window closes, a new process can start once the previous
+process finishes saving its profile.
 
 ## Navigation and input
 

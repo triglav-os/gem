@@ -136,6 +136,11 @@ def check(session, source, destination, disk):
     modified_click(session, 300, 144, 225)
     copy_outline = drag(session, 300, 144, 230, 180,
                         capture='plain_copy_outline')
+    # Button release queues a drop. Wait for both transfers to finish before
+    # comparing contents or starting another gesture on the same selection.
+    session.wait(lambda: (destination / '00_copy.txt').is_file() and
+                 (destination / '02_folder' / 'child.txt').is_file(),
+                 'Copy of the selected file and folder', timeout=2)
     assert (source / '00_copy.txt').read_text() == 'copy\n', \
         'Copy removed or changed the source'
     assert (destination / '00_copy.txt').read_text() == 'copy\n', \
@@ -151,6 +156,9 @@ def check(session, source, destination, disk):
     move_outline = select_then_drag(
         session, 300, 162, 230, 180, modifier=224,
         capture='control_move_outline')  # Left Control.
+    session.wait(lambda: (destination / '01_move.txt').is_file() and
+                 not (source / '01_move.txt').exists(),
+                 'Control-Move of the selected file', timeout=2)
     assert crop(move_outline, 258, 174, 12, 12) != \
         crop(copy_outline, 258, 174, 12, 12), \
         'Control-move badge was not added to the drag outline'
@@ -179,6 +187,9 @@ def check(session, source, destination, disk):
     modified_click(session, 300, 128, 225)
     modified_click(session, 300, 146, 225)
     drag(session, 300, 146, 230, 180, capture='mounted_copy_outline')
+    session.wait(lambda: (destination / 'IMAGE.TXT').is_file() and
+                 (destination / 'ATARI' / 'CHILD.TXT').is_file(),
+                 'Copy from the mounted image', timeout=2)
     assert (destination / 'IMAGE.TXT').read_bytes() == b'ATARI FILE', \
         'Mounted-image file was not copied to the Linux folder'
     assert (destination / 'ATARI' / 'CHILD.TXT').read_bytes() == \

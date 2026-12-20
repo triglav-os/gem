@@ -21,8 +21,8 @@ GEM does not guess which user files it can remove.
 Pushing a tag of the form `vMAJOR.MINOR.PATCH` (for example `v1.2.3`) runs
 `.github/workflows/release.yml`. It builds the Release runtime package for
 both backends in the same Docker toolchain, with tests disabled. It checks
-that gemd, every application and the core libraries are present, and it
-publishes a GitHub release containing:
+gemd, the bundled programs, core libraries, Unifont data and its license.
+The GitHub release contains the following files.
 
 - `gem-VERSION-linux-x86_64-hosted.tar.gz`: Rasta backend, including Rasta;
 - `gem-VERSION-linux-x86_64-native.tar.gz`: framebuffer/evdev backend;
@@ -32,9 +32,12 @@ Each archive holds one top-level directory with the relocatable `bin`, `lib`
 and `share` tree described below. Tags that do not match the pattern, such as
 `v1.2` or `v1.2.3-rc1`, do not trigger a release.
 
-```sh
-git tag v1.2.3 && git push origin v1.2.3
-```
+Before tagging, run `make tests` and check both Release packages. Put
+illustrated notes in `docs/notes/releases/vMAJOR.MINOR.PATCH.md` in the
+commit being tagged. Use image links that include the tag so the release
+continues to show the original screenshots. If the file is absent or empty,
+GitHub generates the release notes. Push the verified commit first, then
+push its tag.
 
 The workflow can also be started from **Actions → Release → Run workflow**
 once it is on the default branch. With a version `X.Y.Z` it creates tag
@@ -44,7 +47,8 @@ it only builds `dev-COMMIT` archives as downloadable workflow artifacts.
 ## Runtime contract
 
 The runtime contains gemd, Desktop/File Manager/Trash, Terminal, Calculator, Ted,
-Clock, Stout, Gemread and Gemscape. Hosted packages additionally contain Rasta
+Clock, Stout, Gemread, Gemscape, Network, Regional and the `gem-regional`
+command. Hosted packages additionally contain Rasta
 and librasta; native framebuffer packages omit both. Libraries contain only
 the shared dependencies of these programs. Static archives, public headers,
 resgen, pkg-config development metadata, tests, source code and sample programs
@@ -107,6 +111,12 @@ these dependencies. Native operation requires framebuffer/input permissions.
 Use `ldd` on the installed programs and private CEF libraries to check another
 distribution before deployment. GEM does not duplicate the distribution's
 libraries in its package.
+
+For **Options › Network…**, install NetworkManager and its `nmcli` client
+on the system running GEM. For **Regional settings…**, install the time zone
+database (usually `tzdata`). The time zone list reads `/usr/share/zoneinfo`
+or an absolute `TZDIR`. The runtime archives contain neither network profiles
+nor a private zone database.
 
 From an installed prefix, start bin/rasta (hosted only), bin/gemd and
 bin/desktop in that order, all as the same ordinary user. Rasta adopts GEM's

@@ -207,3 +207,10 @@ add_test(NAME uat_ted_proxy
         --artifacts ${CMAKE_BINARY_DIR}/uat --resources ${GEM_RESOURCES_DIR})
 set_tests_properties(uat_ted_proxy PROPERTIES
     ENVIRONMENT "RASTA_BIN=${GEM_TOOLS_DIR}/rasta" LABELS "uat;proxy" TIMEOUT 60)
+
+add_test(NAME uat_regional_proxy
+    COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/samples/regional.py
+        --binary $<TARGET_FILE:regional> --gemd $<TARGET_FILE:gemd>
+        --artifacts ${CMAKE_BINARY_DIR}/uat --resources ${GEM_RESOURCES_DIR})
+set_tests_properties(uat_regional_proxy PROPERTIES
+    ENVIRONMENT "RASTA_BIN=${GEM_TOOLS_DIR}/rasta" LABELS "uat;proxy" TIMEOUT 40)

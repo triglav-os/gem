@@ -168,6 +168,12 @@ The loader and font registry are in
 `src/resources/fonts/`; the build copies them to `bin/resources/fonts/`, and
 `make sdk` exports them under `bin/sdk/share/gem/fonts/`.
 
+Applications that opt into UTF-8 use the Atari fonts for their existing
+glyphs. For missing characters the default build also installs
+`unifont.ugf`, generated from GNU Unifont 17.0.03. See
+[characters and fonts](../guides/REGIONAL.md#characters-and-fonts)
+for coverage, build options and licensing.
+
 The loader parses file fields and validates table, glyph and bitmap bounds.
 It loads GEM bitmap font data and uses its metrics and offsets; the earlier
 bring-up description of a tiny fallback in `_vdi.c` no longer describes the

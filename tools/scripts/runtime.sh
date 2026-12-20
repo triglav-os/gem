@@ -20,10 +20,25 @@ if [[ "$action" == stop || ( "$action" == session && "${1:-}" == stop ) ]]; then
     fi
     exit
 fi
-if [[ "$(docker inspect --format '{{.State.Running}}' "$name" 2>/dev/null || true)" != true ]]; then
+host_network="${GEM_HOST_NETWORK:-0}"
+case "$host_network" in 0|1) ;; *) echo 'Use GEM_HOST_NETWORK=0 or 1' >&2; exit 2;; esac
+if [[ "$(docker inspect --format '{{.State.Running}}' "$name" 2>/dev/null || true)" == true ]]; then
+    if [[ "$action" == run || ( "$action" == session && "${1:-}" == start ) ]]; then
+        previous="$(docker inspect --format '{{index .Config.Labels "gem.host-network"}}' "$name")"
+        if [[ "${previous:-0}" != "$host_network" ]]; then
+            echo 'Run make stop before changing GEM_HOST_NETWORK.' >&2
+            exit 2
+        fi
+    fi
+else
     docker rm "$name" >/dev/null 2>&1 || true
     source "$root/tools/scripts/container-common.sh"
     source "$root/tools/scripts/runtime-paths.sh"
+    container_env+=(--env "GEM_HOST_NETWORK=$host_network" --label "gem.host-network=$host_network")
+    if [[ "$host_network" == 1 ]]; then
+        source "$root/tools/scripts/runtime-network.sh"
+        start_network_proxy /run/dbus/system_bus_socket
+    fi
     display_args=()
     if [[ -n "${DISPLAY:-}" ]]; then
         display_args+=(--env DISPLAY)
@@ -45,12 +60,17 @@ if [[ "$(docker inspect --format '{{.State.Running}}' "$name" 2>/dev/null || tru
     fi
     # Bash reads the kernel hostname without invoking host preload-sensitive tools.
     IFS= read -r runtime_hostname < /proc/sys/kernel/hostname
-    docker run --detach --init --name "$name" --hostname "$runtime_hostname" \
+    container_id="$(docker run --detach --init --name "$name" --hostname "$runtime_hostname" \
         --user "$(id -u):$(id -g)" \
         --cap-drop ALL --cap-add SYS_PTRACE --security-opt no-new-privileges \
         "${container_env[@]}" "${storage_args[@]}" "${display_args[@]}" \
         --mount "type=bind,source=$root,target=$root" --workdir "$root" \
-        "$image" sleep infinity >/dev/null
+        "$image" sleep infinity)"
+    if [[ "$host_network" == 1 ]]; then
+        # Keep only this container's proxy alive after the F5 launcher exits.
+        docker wait "$container_id" 8>&- </dev/null >/dev/null 2>&1 &
+        exec 7<&-
+    fi
     docker exec "$name" mkdir -m 0700 "/run/user/$(id -u)/gem"
 fi
 flock --unlock 8

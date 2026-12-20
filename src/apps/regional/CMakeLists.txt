@@ -1,5 +1,5 @@
 # Regional settings: a GEM window and the gem-regional shell command.
-add_executable(regional regional_app.c)
+add_executable(regional regional_app.c zone_picker.c)
 target_link_libraries(regional PRIVATE gem gemctl gemregional)
 set_target_properties(regional PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${GEM_APPS_DIR})
 target_compile_options(regional PRIVATE -Wall -Wextra -pedantic

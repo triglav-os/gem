@@ -11,11 +11,11 @@ AddressSanitizer and UndefinedBehaviorSanitizer runtimes:
 ```sh
 tools/scripts/container.sh exec cmake -S . -B build/linux \
     -DCMAKE_BUILD_TYPE=Release \
-    -DGEM_PLATFORM=linux
+    -DGEM_PLATFORM=linux -DBUILD_TESTING=OFF
 tools/scripts/container.sh exec cmake --build build/linux --target gemix_package --parallel 4
 ```
 
-`bin/gemix` stages the same GNUInstallDirs rules as `make install`: programs
+The `bin/gemix` tree follows the GNUInstallDirs rules used by `make install`, with programs
 in `bin/`, required shared libraries in `lib/`, resources in `share/gem/`,
 and Gemscape's private CEF runtime in `lib/gem/cef/`. Gemread and Gemscape are
 included. Native packages omit Rasta and librasta. Debug symbols, headers,
@@ -27,7 +27,7 @@ Install this backend with the native option explicitly retained:
 
 ```sh
 make install BUILD_DIR="$PWD/build/linux" BUILD_TYPE=Release \
-    CMAKE_FLAGS=-DGEM_PLATFORM=linux PREFIX="$HOME/.local"
+    CMAKE_FLAGS="-DGEM_PLATFORM=linux -DBUILD_TESTING=OFF" PREFIX="$HOME/.local"
 ```
 
 Add `DESTDIR` to stage a system package. The plain root Make defaults to Rasta.
@@ -44,6 +44,8 @@ and read access to the selected input devices. Key codes are translated
 through the built-in layout selected in `regional.cfg`. With `system`, this
 is the first supported `XKBLAYOUT` in `/etc/default/keyboard` or
 `/etc/vconsole.conf`; see [regional settings](REGIONAL.md).
+Install the system time zone database for the **Time zone** list. The
+`gem-regional` command and the Regional window use the same configuration.
 Options › Network… needs NetworkManager and `nmcli`; see
 [network settings](NETWORK.md).
 

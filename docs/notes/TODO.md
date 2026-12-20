@@ -1,12 +1,9 @@
 # Proposed work
 
-Updated 2026-12-19. These are follow-up proposals, not claims that untested GEM
+Updated 2026-12-20. These are follow-up proposals, not claims that untested GEM
 behavior is implemented. See the [audit](../tests/SECURITY_AUDIT.md) and
 [latest execution report](../tests/LATEST.md) for measured results.
 
-- Review and refresh the reference images for demos 20, 21, 22, 23, 25 and 26
-  after the one-pixel compact window border. Those UAT cases fail on pixel
-  comparison until the new chrome is accepted as the reference.
 - Extend desktop icon dragging to drop actions (moving a file icon onto Trash
   or a folder). Icons currently only change grid cell.
 - Add focused acceptance for the Linux framebuffer overlay re-presentation;

@@ -1,8 +1,54 @@
 # Source, security and build audit
 
-Reviewed 2026-09-06. This report distinguishes confirmed fixes, executable
+First reviewed 2026-09-06. This report distinguishes confirmed fixes, executable
 verification and remaining diagnostics. It does not certify the absence of
 vulnerabilities or complete Atari semantic compatibility.
+
+## v1.1.0 release builds (2026-12-20)
+
+The optimized builds exposed two buffer size warnings. The Network dialog
+now limits IPv4 edits to the destination capacity and checks the length
+before copying. The [Musashi patch](../notes/MUSASHI_PATCHES.md) reserves
+space for the disassembler's immediate prefix.
+
+Both Rasta and native Linux Release builds compiled and staged successfully.
+Checks covered required programs, shared library resolution, Unifont and its
+license, backend-specific files, archive structure and SHA-256 checksums.
+The native check did not exercise physical framebuffer or input devices.
+All 124 [hosted tests](20261220T003751Z.md) passed. The standards check
+reported zero violations across 333 project-owned C files and headers.
+
+## Regional time zone picker (2026-12-20)
+
+Regional enumerates the installed zone database and checks candidates with
+`gem_regional_timezone_valid`. It skips directory symlinks during traversal
+and permits file aliases that pass the existing TZif check. Filter text
+only changes which names appear. The selected name goes through the same
+validation again when Regional saves the settings.
+
+`uat_regional_proxy` supplies an invalid file, a directory symlink loop and
+valid aliases in a private database. It checks the empty result, cancellation
+and the exact zone written after confirmation.
+
+## Hosted NetworkManager access (2026-12-20)
+
+The interactive launcher accepts `GEM_HOST_NETWORK=1` to start a filtered
+proxy for `org.freedesktop.NetworkManager`. All programs in that container
+can make requests as the host user. The proxy grants access to the service,
+including operations that can change connectivity. The host system bus
+socket stays outside the container.
+
+`test_runtime_paths` verifies the client is installed, the test container
+has no host bus, a missing bus prevents proxy startup, and a stand-in
+receives the expected filter and private socket path. A separate headless
+check used the real host proxy and Network window in disposable containers.
+It verified the default isolation message, connected Ethernet, Wi-Fi radio
+off, rejection of a session mode change without a stop, and proxy cleanup
+on container removal. It did not apply or disconnect any connections.
+
+The [December 20 full run](20261220T000633Z.md) passed all 123 tests after
+[reviewing the compact frame images](UAT.md#reference-maintenance).
+`make standards` found no violations in 331 owned C and header files.
 
 ## Desktop options, Network settings and window frames (2026-12-19)
 
@@ -55,8 +101,8 @@ Regression evidence:
   the Gemscape UATs.
 
 The full run recorded 111 passes and the same 12 demo reference-image failures
-(demos 20–23, 25 and 26, direct and proxy) as the previous report; see
-[the latest report](LATEST.md). A clean hosted rebuild emitted no compiler
+(demos 20–23, 25 and 26, direct and proxy) as the previous report. See
+[the December 19 report](20261219T233401Z.md). A clean hosted rebuild emitted no compiler
 warnings, and `make standards` reported no violations. No Clang
 static-analyzer run was performed: clang is not installed on the build host or
 in the development container.
@@ -243,8 +289,8 @@ and retains `no-new-privileges` and separate PID/network namespaces.
   package advisory scanning are separate dependency work, not covered by this
   C analyzer run.
 
-Evidence: [Rasta analyzer results](../../build/audit/scan/results.json),
-[Linux analyzer results](../../build/linux-audit/audit/scan/results.json).
+Local analyzer results are written to `build/audit/scan/results.json` for
+Rasta and `build/linux-audit/audit/scan/results.json` for Linux.
 Individual diagnostic logs and plists are beside those files. Rerun with
 `make audit`; use `--build build/linux-audit` with `tools/scripts/audit.py` for
 an already configured Linux build. Audit returns nonzero while diagnostics
@@ -294,18 +340,20 @@ explicit compatibility exceptions. Sanitizers run only exercised paths; some
 existing graphics tests disable leak detection for process-lifetime runtime
 state. These checks are not exhaustive fuzzing or a sandbox assessment.
 
-## Build and execution results
+## September 2026 build and execution results
+
+The log names below refer to local files under `build/audit/`.
 
 | Configuration | Outcome | Evidence |
 | --- | --- | --- |
-| Host GCC/Rasta | 84 tests passed, 0 failed | [Execution log](../../build/audit/host-verified.log) |
-| Docker Ubuntu 24.04/GCC/Rasta | 84 tests passed, 0 failed | [Container execution log](../../build/audit/container-verified.log) |
-| Native Linux Debug | Build passed without compiler warnings; physical display/input UAT not run | [Build log](../../build/audit/linux-verified.log) |
-| Exported GEM SDK and standalone samples | Build passed; sample assets generated from `samples/data/` | [SDK log](../../build/audit/sdk-final.log), [samples log](../../build/audit/standalone-final.log) |
+| Host GCC/Rasta | 84 tests passed, 0 failed | `host-verified.log` |
+| Docker Ubuntu 24.04/GCC/Rasta | 84 tests passed, 0 failed | `container-verified.log` |
+| Native Linux Debug | Build passed without compiler warnings. Physical display/input UAT was not run. | `linux-verified.log` |
+| Exported GEM SDK and standalone samples | Build passed and sample assets were generated from `samples/data/` | `sdk-final.log`, `standalone-final.log` |
 | Standards and formatting | 153 files passed at review time; 220 after the 2026-09-11 reorganization; no owned formatting violations | `make standards`, Clang Format 18 |
-| Incremental resources | Unchanged inputs do not rerun resource generators | [Incremental log](../../build/audit/incremental.log) |
+| Incremental resources | Unchanged inputs do not rerun resource generators | `incremental.log` |
 
-The full test suite includes 33 demos in direct/proxy modes, calculator and
+The September suite included 33 demos in direct/proxy modes, calculator and
 desktop UAT in both modes, and the all-samples session with mouse/keyboard
 interaction and window-lifetime checks. These tests are automated and require
 no AI to run. See [the latest test report](LATEST.md) for each case's result.

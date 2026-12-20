@@ -62,12 +62,15 @@ link the AES in-process) read regional.cfg once, at `appl_init`.
 
 ### Changing the settings
 
+![Regional settings with Slovenian presets and a format preview](../images/screenshots/regional-v1.1.0.png)
+
 There are three ways:
 
 - Choose **Options › Regional settings…** on the Desktop, or run
   **Regional** (`bin/apps/regional`, installed as `regional`). Click a
   convention to step through `system` and the presets; Shift-click steps
-  back. Click the time zone to type a new one. Save writes regional.cfg.
+  back. Click the time zone or its arrow to [choose a time zone](#choosing-a-time-zone).
+  **Save** writes regional.cfg.
 - Use the shell command `gem-regional`:
   ```sh
   gem-regional --list                 # presets
@@ -76,6 +79,28 @@ There are three ways:
   gem-regional --keyboard de --currency system
   ```
 - Edit the file by hand.
+
+### Choosing a time zone
+
+The list opens with your current setting highlighted. **Host system default**
+is the first entry. The remaining entries are installed zone names in
+alphabetical order.
+
+![Time zone list with Europe/Ljubljana highlighted](../images/screenshots/time-zone-v1.1.0.png)
+
+- Click a row or use the Up and Down keys. **Previous** and **Next** move
+  ten rows at a time, as do Page Up and Page Down.
+- Optionally type a city or region in **Filter**. Matching ignores case and
+  accepts spaces for underscores, so `new york` finds `America/New_York`.
+  Only a listed zone can be selected. With no matches, **OK** is disabled.
+- **OK** or Enter returns the selection to Regional Settings. **Cancel** or
+  Escape keeps the previous choice. Click **Save** in Regional Settings to
+  apply the change.
+
+Regional reads the zone database each time you open the list. It skips
+duplicate `posix` and `right` trees and system files such as `localtime`.
+It keeps a valid previously configured alias visible. If no zone data is
+installed, you can still choose **Host system default**.
 
 ### Where the conventions apply
 
@@ -189,7 +214,7 @@ settings with the `gem/regional.h` functions, for example
 `gem/regional.h` link `gemregional` and `gemconf`; the charset helpers in
 `gem/charset.h` are in `gemtext`. All three libraries are included in the SDK.
 
-Desktop, Ted, the Terminal and Regional request UTF-8. `gemctl_prompt`
+Desktop, Ted, Terminal, Network and Regional request UTF-8. `gemctl_prompt`
 follows whatever mode the calling application is in.
 
 - Ted inserts and draws typed Unicode text.

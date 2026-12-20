@@ -24,6 +24,12 @@ Triglav OS requires lowercase names.
 
 ## Program
 
+Desktop's **Options** menu launches `network` and `regional` from the
+installed programs. Keep both alongside `desktop` in `<prefix>/bin`.
+The `gem-regional` command is for shell use. See the
+[runtime requirements](PACKAGING.md#platform-requirements-and-launch) for
+NetworkManager and time zone data.
+
 Install the executable in `<prefix>/bin`, owned by root and not writable by
 other users. Expose it through a folder that Desktop lists, usually one
 `Programs` directory of relative symlinks:

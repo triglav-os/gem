@@ -2,6 +2,7 @@
 
 Use the [architecture](../architecture/API_TRANSPORT.md) and
 [development guides](../guides/HOSTED_DEVELOPMENT.md) for current operation.
+For screenshots and release highlights, see [GEM for Linux v1.1.0](releases/v1.1.0.md).
 These notes provide implementation context and compatibility worklists:
 
 - [Bitmaps](BITMAPS.md): MFDB layout, raster implementation and proxy transfer.

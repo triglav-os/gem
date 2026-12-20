@@ -22,6 +22,12 @@ which number the outer frame 4 and work area 5. The `security_guest` integration
 test executes real 68000 calls through all four system vectors and also checks
 malformed VDI array bounds.
 
+Stout selects the [classic window frame](../guides/HOSTED_DEVELOPMENT.md#compact-resizable-frames)
+for guest programs. The size box of a window without scroll bars stays
+outside the client area. Stout also initializes `Keytbl`, `_AKP` and `_IDT`
+from [regional settings](../guides/REGIONAL.md) at startup. Restart an Atari
+program to pick up a changed keyboard table or cookie.
+
 The emulated process uses the standard contiguous TOS layout: its text begins
 at `basepage + 0x100`, followed by data and BSS. `Mshrink` validates that block
 and establishes the first address available to `Malloc`, so startup libraries

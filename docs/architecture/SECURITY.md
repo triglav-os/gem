@@ -29,6 +29,15 @@ mode-0700 container home. It does not mount host passwd/group databases or the
 host home directory; account creation happens during image build, and launched
 processes retain the invoking UID/GID and existing capability limits.
 
+By default, hosted containers have no host system bus. For interactive
+sessions only, `GEM_HOST_NETWORK=1` starts a host-side `xdg-dbus-proxy`
+with `--filter --talk=org.freedesktop.NetworkManager`. The launcher mounts
+the proxy socket from a private temporary directory. A read-only bind mount
+still permits method calls. Every process in the container can request
+network changes or profile data under the host user's NetworkManager policy.
+Use this only with trusted applications. The proxy's lifetime follows
+`docker wait` for the specific container ID. Run `make stop` to end access.
+
 Run gemd as an ordinary user, never as a privileged service. Use a private
 directory owned by that user (mode 0700) for `GEMD_SOCKET` and
 `GEM_RASTA_FRAMEBUFFER`. Keep resource directories and the Rasta viewer
@@ -279,6 +288,9 @@ security-related checks include:
   component validation, removal and atomic user-file persistence.
 - `test_regional`: preset loading, rejected presets, traversal and non-TZif
   time zones, XKB parsing, formatting and TOS cookie values.
+- `uat_regional_proxy` checks that the picker accepts installed zone aliases,
+  skips directory symlinks and rejects a non-TZif file. Filter text never
+  becomes the saved zone name.
 - `test_network`: nmcli terse parsing and escapes, value validation, and
   commands run against a recording `nmcli` stand-in. The password must
   arrive only on descriptor 3 and never in an argument; an unrelated open

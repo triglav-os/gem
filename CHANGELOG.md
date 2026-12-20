@@ -1,10 +1,17 @@
 # Change log
 
-Significant user-facing changes to GEM for Linux are recorded here. The project
-does not yet assign release version numbers, so current work remains under
-Unreleased.
+## v1.1.0 · 20 December 2026
 
-## Unreleased
+See the [illustrated release notes](docs/notes/releases/v1.1.0.md) for
+setup instructions or [download the Linux packages](https://github.com/triglav-os/gem/releases/tag/v1.1.0).
+
+- The Regional window now lists installed time zones. Click **Time zone** to
+  browse the list or filter it by city or region. Choose **Host system
+  default** to follow the system again.
+
+- Hosted sessions can use the host's NetworkManager with
+  `GEM_HOST_NETWORK=1 make run`. The Network window shows how to enable
+  access when the session is isolated. See [network settings](docs/guides/NETWORK.md).
 
 - Desktop has an Options menu, always on the bar, with **Network…** and
   **Regional settings…**. The File menu groups its commands with separators,
@@ -32,7 +39,8 @@ Unreleased.
 
 - Regional settings. A new `regional.cfg` (gemconf, under `~/.config/gem/`)
   selects the keyboard layout, the date/time, number and currency conventions
-  and the time zone. Each is either `system` or one of the presets `us`,
+  and the time zone. The time zone uses `system` or an installed IANA name.
+  Each other setting accepts `system` or one of the presets `us`,
   `gb`, `de`, `fr`, `it`, `es` and `si`. You can change it with the new
   Regional program, the `gem-regional` command or a text editor. gemd applies
   a change within 100 ms. Desktop list dates and the Calculator decimal
@@ -53,13 +61,15 @@ Unreleased.
 
 - Optional UTF-8 text for applications (`<gem/text.h>`). Standard GEM
   programs keep the Atari ST character set and behave exactly as before.
-  Desktop, Ted, the Terminal and Regional use UTF-8:
+  Desktop, Ted, Terminal, Network and Regional use UTF-8:
   - Ted inserts and shows typed Unicode text;
   - the Terminal shows UTF-8 output and sends UTF-8 input;
   - the file selector shows and accepts UTF-8 file names.
 
   Editable AES fields of Atari programs now also accept Atari characters
   128–255 typed through a layout.
+
+## Earlier releases through v1.0.8
 
 - Application popup menu separators now use the same seven-pixel height as
   the desktop system menu, including their layout and hit-test regions.

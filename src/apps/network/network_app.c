@@ -15,6 +15,7 @@
 #include <gem/text.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static void set_status(network_app_t *app, const char *text)
@@ -118,16 +119,18 @@ static int edit_field(network_app_t *app, const char *title, const char *label,
                       char *value, size_t size, int (*check)(const char *))
 {
     char draft[96];
+    size_t length;
 
     snprintf(draft, sizeof(draft), "%s", value);
     if (!gemctl_prompt(app->handle, app->vdi, title, label, draft,
-                       sizeof(draft)))
+                       size < sizeof(draft) ? size : sizeof(draft)))
         return 0;
-    if (draft[0] != '\0' && !check(draft)) {
+    length = strlen(draft);
+    if (length >= size || (length != 0 && !check(draft))) {
         form_alert(1, "[1][ That is not a valid IPv4 | address. ][ OK ]");
         return 0;
     }
-    snprintf(value, size, "%s", draft);
+    memcpy(value, draft, length + 1);
     return 1;
 }
 
@@ -294,12 +297,17 @@ static int click(network_app_t *app, WORD hit, int backwards)
 
 static int run(network_app_t *app)
 {
+    const char *host_network = getenv("GEM_HOST_NETWORK");
     GRECT work;
 
     app->handle = gemctl_dialog_open(0, "Network", work_w, work_h, &work);
     if (app->handle <= 0)
         return 1;
-    if (app->available) {
+    if (getenv("GEM_IN_CONTAINER") != NULL && host_network != NULL &&
+        strcmp(host_network, "0") == 0) {
+        set_status(app, "Run make stop, then GEM_HOST_NETWORK=1 make run");
+    } else if (nm_available()) {
+        app->available = 1;
         busy(app, "Reading network settings...");
         reload(app, 0);
         idle();
@@ -353,7 +361,6 @@ int main(void)
     app.kind = NM_WIRED;
     graf_mouse(ARROW, NULL);
     network_build_tree(&app);
-    app.available = nm_available();
     status = run(&app);
     appl_exit();
     return status;

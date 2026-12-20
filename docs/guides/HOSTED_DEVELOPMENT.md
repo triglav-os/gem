@@ -73,6 +73,12 @@ Close Desktop or Rasta to end the apps;
 `make stop` removes the persistent container too. Stop an existing session
 before rebuilding its binaries or changing display/environment settings.
 
+To use **Options › Network…** with the host's devices, install
+`xdg-dbus-proxy` on the host and start a fresh session with
+`GEM_HOST_NETWORK=1 make run`. This gives all applications in that container
+access to the host's NetworkManager. See [network settings](NETWORK.md)
+for F5, permissions and shutdown.
+
 `tools/scripts/start-rasta.sh` and `start-gemd.sh` also enter this container.
 For another command in the same environment, use
 `bash tools/scripts/runtime.sh exec <command>`. For a build or test command,
@@ -253,9 +259,9 @@ tools/scripts/container.sh tests
 These are the same defaults used by Make and F5. Make's `BUILD_DIR` and
 `GEM_OUTPUT_ROOT` options take precedence over the corresponding environment
 defaults. The image is reused locally; Docker pulls it if absent.
-`tools/container/Dockerfile.sdl` adds the NSS, ATK
-and Xdamage libraries needed by the CEF browser to this base image; the
-resulting `gem-build:sdl` layer is cached too.
+`tools/container/Dockerfile.sdl` adds the NSS, ATK and Xdamage libraries
+needed by the CEF browser and the `network-manager` package for `nmcli`.
+Docker caches the resulting `gem-build:sdl` layer too.
 The optional `GEM_CONTAINER_IMAGE=gem-build:local` override builds the older
 Ubuntu recipe in `tools/container/Dockerfile`. Use a separate `BUILD_DIR` when
 changing toolchains. The bind mount preserves absolute host paths for debugging.

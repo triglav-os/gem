@@ -4,9 +4,12 @@ Only the build recipe and `patches/hosted.patch` live in
 `lib/musashi/`. CMake downloads the pinned upstream source into the
 ignored build tree and applies that patch; see the
 [dependency guide](../guides/SAMPLES.md#cached-musashi-dependency). Preserve
-upstream licenses and conventions. This records local changes made during the September
-2026 audit; it is not a claim that the snapshot otherwise equals an upstream
-release.
+upstream licenses and conventions. The list includes the September 2026 audit
+changes and the December 2026 release build fix.
+
+- `m68kdasm.c` (December 2026): reserve an extra byte for the `#` prefix
+  in the signed immediate buffer. It now fits a full 21-byte helper buffer
+  including its terminator, even at the upper bound GCC uses for its check.
 
 - `m68kmake.c`: make fatal exits `_Noreturn`; return a signed line length so EOF
   checks work; reject empty/oversized argv paths before fixed-buffer copies;

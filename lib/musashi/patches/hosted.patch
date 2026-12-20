@@ -38,6 +38,16 @@ index e8dd8d9..af09b4d 100644
  		uint ea = M68KMAKE_GET_EA_AY_8;
  
  
+diff --git a/m68kdasm.c b/m68kdasm.c
+--- a/m68kdasm.c
++++ b/m68kdasm.c
+@@ -405,5 +405,5 @@
+ static char* get_imm_str_s(uint size)
+ {
+-	static char str[21];
++	static char str[22];
+ 	if(size == 0)
+ 		sprintf(str, "#%s", make_signed_hex_str_8(read_imm_8()));
 diff --git a/m68kmake.c b/m68kmake.c
 index c7f1efb..e584e94 100644
 --- a/m68kmake.c

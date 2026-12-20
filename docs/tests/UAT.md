@@ -123,6 +123,15 @@ of every combination or every historical GEM behavior. Integration tests cover
 additional entry points, bitmap round trips, attributes, resource bounds,
 editable-buffer ownership, callbacks, malformed requests and application isolation.
 
+## Regional settings
+
+`uat_regional_proxy` opens the time zone list through both the arrow and
+the displayed value. It checks the initial selection, page navigation,
+mouse selection, reopening and Escape. A private `TZDIR` supplies zone
+aliases, an invalid file and a directory symlink loop. The scenario checks
+that an unmatched filter cannot be accepted, uses the keyboard to select
+`Europe/Ljubljana` and verifies that only **Save** writes regional.cfg.
+
 ## Gemread and Gemscape applications
 
 `uat_gemread_direct` and `uat_gemread_proxy` verify the visible File menu, its
@@ -186,6 +195,11 @@ python3 -B tests/uat/record.py 21 26
 The November 2026 dialog review updates demos 24, 27 and 33 for the `11010`
 enclosure on untitled forms. Titled alerts in demos 32/33 and the file chooser
 in demo 34 use only standard window borders.
+
+The December 2026 review of demos 20–23, 25 and 26 aligns their 15 checkpoints
+with [compact resizable frames](../guides/HOSTED_DEVELOPMENT.md#compact-resizable-frames).
+Each exposed corner lost the old 39-pixel inner grip. Demo 26 shows two
+such corners after topping the main window. All other pixels are unchanged.
 
 The `graf_handle()` font-cell change updates demo 17 (its window is placed and
 sized in 8x16 cells) and demo 32 (its probe list uses the font height as line

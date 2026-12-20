@@ -1,32 +1,22 @@
 # GEM for Linux
 
-## GEMix has entered beta!
+GEM brings the classic graphical desktop to Linux. It includes a file
+manager, Terminal, [Ted](docs/guides/TED.md), the Gemread document viewer,
+the [Gemscape browser](docs/guides/GEMSCAPE.md) and [Stout](docs/notes/STOUT.md)
+for running Atari programs. It runs in the Rasta viewer on a
+graphical desktop or directly on a Linux console with framebuffer and evdev.
 
-**November 15, 2026 — GEMix 0.0.5 “Rain” is the first beta release.**
-The classic GEM desktop takes a major step forward as a complete desktop for
-Triglav OS, a minimal GNU/Linux system built from source.
+**[What's new in v1.1.0](docs/notes/releases/v1.1.0.md)** ·
+[Linux x86-64 downloads](https://github.com/triglav-os/gem/releases/tag/v1.1.0) ·
+[Change log](CHANGELOG.md)
 
-The beta brings together:
+Use **Options** on the Desktop to configure [regional settings](docs/guides/REGIONAL.md)
+and [wired or Wi-Fi connections](docs/guides/NETWORK.md).
 
-- **GEM Setup and graphical login:** a native graphical installer and login
-  with real Linux user accounts.
-- **Applications for everyday tasks:** Gemscape, Gemread, Fyodor, Isaac,
-  Blaise, Ted and Terminal.
-- **Classic GEM character:** custom icons, file associations, Atari ST `.MSA`
-  disk-image support and an experimental `.PRG` emulator.
+![GEM Desktop running its File Manager and Terminal](docs/images/screenshots/gem_desktop_2026_09_12.png)
 
-**Visit [gemix.io](http://gemix.io)** to explore the release, see screenshots
-and [download the installation ISO](http://gemix.io/downloads). Follow the
-[installation guide](http://gemix.io/get-started) or try the
-[QEMU setup](http://gemix.io/installing-vm).
-The beta is ready for wider testing; try it and report problems to help shape
-the next release.
-
-## About GEM for Linux
-
-GEM for Linux brings the classic GEM graphical environment to modern Linux. It
-provides the GEM Desktop, windows, menus and dialogs together with a file
-manager, terminal, document tools and the Stout Atari executable runner.
+For a complete Triglav OS installation, see the [GEMix ISO](http://gemix.io/downloads),
+[installation guide](http://gemix.io/get-started) and [QEMU setup](http://gemix.io/installing-vm).
 
 Project-owned code is licensed under [GPL-2.0-or-later](LICENSE).
 Gemread retains [AGPL-3.0-or-later](src/apps/gemread/LICENSE); the generated
@@ -34,28 +24,15 @@ GNU Unifont fallback keeps its [GPL/OFL terms](docs/licenses/UNIFONT.txt);
 third-party dependencies, original manuals and historical sample assets retain
 their respective licenses and notices.
 
-GEM can run in a Rasta viewer on a hosted development machine, or directly on
-a Linux framebuffer with keyboard and mouse input from the Linux text console.
-
-![GEM Desktop running its File Manager and Terminal](docs/images/screenshots/gem_desktop_2026_09_12.png)
-
-See [What's new](CHANGELOG.md) for recent changes. Bundled applications are
-under `src/apps/`; Gemread is a read-only document viewer licensed under
-AGPL-3.0-or-later. It uses MuPDF for PDF, XPS/OpenXPS, EPUB, MOBI, FB2, CBZ and
-CBT documents.
-Per-component settings and persistent Desktop locations use ordinary text
-files described in the [configuration guide](docs/guides/CONFIGURATION.md).
-The [Gemscape guide](docs/guides/GEMSCAPE.md) covers browser controls and profiles.
-
 ## Build
 
 Requires Linux, Docker and GNU Make. All build and test targets use the
-Wischner SDL Docker toolchain, including the Rasta viewer. The first build
-needs internet access; later builds reuse the image and dependency caches
-under `build/container-sdl/`. Every Rasta build checks GitHub for the latest
-`main` revision and compiles it locally inside Docker, so it needs internet
-access too.
-From the repository root:
+Wischner SDL Docker toolchain. The first build downloads the toolchain and
+dependencies. Later builds reuse the Docker image and the cache under
+`build/container-sdl/`. Each Rasta build needs internet access to check
+GitHub for the latest `main` revision.
+
+Run these commands from the repository root.
 
 ```sh
 make
@@ -69,7 +46,7 @@ for build options and display setup.
 
 ## Run with Rasta
 
-Start Rasta, gemd and Desktop in Docker:
+From a graphical login, start Rasta, gemd and Desktop in Docker.
 
 ```sh
 make run
@@ -82,21 +59,24 @@ Terminal, Files and Gemscape icons. Use `make stop`
 to remove this checkout's interactive container. See the
 [hosted development guide](docs/guides/HOSTED_DEVELOPMENT.md) for setup and the
 [samples guide](docs/guides/SAMPLES.md) for SDK builds.
-[Ted](docs/guides/TED.md) edits plain-text files; Gemread opens PDF documents.
+
+For host network controls in Docker, see the [opt-in setup](docs/guides/NETWORK.md#hosted-docker-sessions).
+The [configuration guide](docs/guides/CONFIGURATION.md) covers settings and
+Desktop locations.
 
 ## Run on a Linux framebuffer
 
 For a text-console system with Linux framebuffer and evdev support, build the
-native package:
+native package.
 
 ```sh
 tools/scripts/container.sh exec cmake -S . -B build/linux \
-    -DCMAKE_BUILD_TYPE=Release -DGEM_PLATFORM=linux
+    -DCMAKE_BUILD_TYPE=Release -DGEM_PLATFORM=linux -DBUILD_TESTING=OFF
 tools/scripts/container.sh exec cmake --build build/linux --target gemix_package --parallel 4
 ```
 
 Run it from a Linux virtual console. The account needs access to `/dev/fb0` and
-the keyboard and pointer devices under `/dev/input`:
+the keyboard and pointer devices under `/dev/input`.
 
 ```sh
 export GEM_RESOURCE_DIR="$PWD/bin/gemix/share/gem"

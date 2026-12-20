@@ -46,6 +46,11 @@ and preserve those files after `make stop`. They do not mount the whole home
 directory. System GEM configuration is mounted read-only. Other host data
 still needs a deliberate container mount to be accessible.
 
+With [host NetworkManager access](NETWORK.md#hosted-docker-sessions) enabled,
+the launcher mounts a filtered proxy socket at `/run/dbus/system_bus_socket`
+inside the interactive container. The proxy uses a private temporary host
+directory and exits when the container stops.
+
 The container has a private `/run/user/<uid>` tmpfs. The supervisor, socket and
 framebuffer live in its `gem/session-<checkout-id>/` directory; F5's debugger
 reads the same `GEM_SESSION_DIRECTORY`. Per-process logs use persistent state

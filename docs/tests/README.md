@@ -23,8 +23,11 @@ restoration of a missing viewer, rewritten upstream history and failure when
 the remote is unavailable. It requires no GitHub access itself.
 `test_paths` verifies XDG overrides, resource lookup and private runtime
 permissions. `test_runtime_paths` checks Docker mounts and non-overwriting
-settings/profile migration, including shared XDG bases. `test_install_layout`
-checks exact contents, strips/dependency closure, removes stale files and
+settings/profile migration, including shared XDG bases. It also checks that
+the image has `nmcli` and no system bus socket. A stand-in proxy checks
+the NetworkManager filter, private socket mount and missing-bus failure.
+`test_install_layout` checks exact contents, strips/dependency closure,
+removes stale files and
 launches relocated installed applications without checkout resource overrides.
 It also moves Gemscape's toolbar to `share/gemscape/`, checks the resolved path
 from a relocated probe executable and verifies the same toolbar after relaunch.
@@ -36,6 +39,9 @@ folder-name mappings,
 ASCII case variants, exact-name overrides, missing/invalid-resource fallback,
 and retained artwork after a Desktop location entry moves. It exercises the
 shared File Manager and Trash selection code with real resource decoding.
+`uat_regional_proxy` checks the [time zone picker](UAT.md#regional-settings)
+with private configuration and zone files. It records the list, selection,
+filter and draft in `<build-dir>/uat/regional_proxy/`.
 `uat_ted_proxy` edits and saves real text; the document unit test checks bounded
 replacement and undo. Dialog cases verify centered, movable windows and the
 standard border without an extra inner enclosure, including browser settings
@@ -180,12 +186,12 @@ Evidence is under `<build-dir>/rasta_startup/demo17_proxy/`.
 round trips, compact frame widths, corner hit testing outside the client,
 and unchanged frame geometry when any scroll-control flag is present.
 
-The compact-frame change updates the reviewed references for demos 20, 21,
-22, 23, 25 and 26: client origins and interactions are unchanged, while empty
-right/bottom scrollbar strips become thin resize borders. The earlier rerun
-recorded 96/101, retaining the then-unresolved demo34, Gemread and Gemscape
-failures. The geometry check also covers compact grips on tiny windows under
-ASan/UBSan. See the generated latest report for full-suite evidence.
+The [reviewed references](UAT.md#reference-maintenance) for demos 20, 21,
+22, 23, 25 and 26 show a one-pixel bottom and right border without an inner
+resize grip. Client origins and interactions are unchanged. The earlier
+rerun recorded 96/101, retaining the then-unresolved demo34, Gemread and
+Gemscape failures. The geometry check also covers the sizing hit target on
+tiny windows under ASan/UBSan. See the latest report for full-suite evidence.
 
 The 2026-11-06 package audit additionally ran `gemscape_browser.py` with
 `bin/gemix/bin/gemscape`, its installed gemd/Rasta and `share/gem` resources.
